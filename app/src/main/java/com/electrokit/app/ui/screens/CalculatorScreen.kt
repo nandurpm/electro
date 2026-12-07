@@ -79,6 +79,10 @@ fun CalculatorScreen(entry: Entry, vm: AppViewModel, prefs: PreferencesState, ba
                 } else Calculators.calculate(id, scaled, mode)
         }
     var inputLimitError by remember { mutableStateOf<String?>(null) }
+    var exampleExpanded by rememberSaveable(entry.id) { mutableStateOf(false) }
+    var beforeExample by
+        rememberSaveable(entry.id) { mutableStateOf<Map<String, String>?>(null) }
+    var beforeExampleMode by rememberSaveable(entry.id) { mutableIntStateOf(0) }
     val validResult = result is Calculation.Value && result.text.isNotBlank()
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -87,11 +91,13 @@ fun CalculatorScreen(entry: Entry, vm: AppViewModel, prefs: PreferencesState, ba
      * failed mutation for Retry.
      *
      * @param map New immutable field snapshot.
+     * @param preserveUndo True when loading a worked example; subsequent edits discard its undo.
      * @return Unit; rendering effects and state changes are delivered through callbacks or
      *   observable state. Rendering/callback failures propagate; recoverable persistence failures
      *   belong to the ViewModel.
      */
-    fun update(map: Map<String, String>) {
+    fun update(map: Map<String, String>, preserveUndo: Boolean = false) {
+        if (!preserveUndo) beforeExample = null
         raw = map.toMap()
         calculated = null
         vm.values(entry.id, map)
@@ -190,6 +196,7 @@ fun CalculatorScreen(entry: Entry, vm: AppViewModel, prefs: PreferencesState, ba
                     spec.modes,
                     spec.modes[mode.coerceIn(spec.modes.indices)],
                     {
+                        beforeExample = null
                         mode = spec.modes.indexOf(it)
                         calculated = null
                         vm.mode(entry.id, mode)
@@ -198,6 +205,53 @@ fun CalculatorScreen(entry: Entry, vm: AppViewModel, prefs: PreferencesState, ba
             if (id == 24) {
                 FormulaBrowser(vm.repository.registry)
                 return@Column
+            }
+            val example = remember(id) { workedExampleInputs(id) }
+            if (example != null) {
+                val (english, tamil) =
+                    when (id) {
+                        4 -> R.string.example_ohm_en to R.string.example_ohm_ta
+                        7 -> R.string.example_divider_en to R.string.example_divider_ta
+                        else -> R.string.example_voltage_drop_en to R.string.example_voltage_drop_ta
+                    }
+                OutlinedButton(onClick = { exampleExpanded = !exampleExpanded }) {
+                    Text(
+                        stringResource(
+                            if (exampleExpanded) R.string.hide_worked_example
+                            else R.string.show_worked_example
+                        )
+                    )
+                }
+                if (exampleExpanded) {
+                    Text(stringResource(english), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(tamil),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    if (beforeExample == null) {
+                        TextButton(onClick = {
+                            beforeExampleMode = mode
+                            beforeExample = HashMap(raw)
+                            inputLimitError = null
+                            mode = 0
+                            vm.mode(entry.id, mode)
+                            update(example, preserveUndo = true)
+                        }) {
+                            Text(stringResource(R.string.load_worked_example))
+                        }
+                    } else {
+                        TextButton(onClick = {
+                            val previous = beforeExample ?: return@TextButton
+                            inputLimitError = null
+                            mode = beforeExampleMode
+                            vm.mode(entry.id, mode)
+                            update(previous)
+                        }) {
+                            Text(stringResource(R.string.restore_worked_example_inputs))
+                        }
+                    }
+                }
             }
             Text(
                 stringResource(R.string.inputs),

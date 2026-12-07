@@ -2,7 +2,7 @@
 
 **Electrical • Electronics • Offline Reference**
 
-Offline-first native Android electronics toolkit. Version **4.5.4**, code **33**, application ID **`com.electrokit.app`**, Android 7.0/API 24+.
+Offline-first native Android electronics toolkit. Application ID **`com.electrokit.app`**, Android 7.0/API 24+.
 
 
 ## Features
@@ -14,6 +14,7 @@ Offline-first native Android electronics toolkit. Version **4.5.4**, code **33**
 - Home, Tools, Learn, Favorites and Profile, with recent public tools, bookmarks, saved calculation snapshots and retained raw inputs.
 - All original **31 calculators, 55 pinout entries, 21 resources and three Parts/AVR/PIC databases** remain reachable.
 - Seven additional utilities: ideal transformer, battery/UPS runtime, explicit-resistivity DC cable voltage-drop sizing, single-phase power factor, energy/cost, temperature and bounded scientific arithmetic.
+- Ohm’s law, loaded voltage divider and two-wire DC voltage drop include worked examples in English and Tamil. You can preview an example without changing your inputs, load it explicitly, then restore your previous inputs, mode and unit selectors before making another edit.
 - Eight-dimensional unit converter with explicit source/destination units.
 - **98 image-backed component/diagram entries**, locally bundled with sampled off-thread decoding and an 8 MiB decoded cache. Generated artwork is illustrative, not manufacturer wiring authority.
 - Multimeter, T568A/B, RS-485, RS-232, Modbus, CAN and interface lessons. The meter includes an interactive native drawing with mode/jack explanations.
@@ -22,7 +23,7 @@ Exact manufacturer ratings, terminal drawings and part-specific test procedures 
 
 ## Installation
 
-For the production release, download `ELECTRO-4.5.3.apk` from [GitHub Releases](https://github.com/nandurpm/electro/releases/tag/v4.5.3) after the signed Android Release workflow succeeds. For development, build `app/build/outputs/apk/debug/app-debug.apk` or extract the debug artifact from GitHub Actions. Android may ask you to allow installation from your browser or Files app.
+For the production release, download the signed APK from the [latest official release](https://github.com/nandurpm/electro/releases/latest). For development, build `app/build/outputs/apk/debug/app-debug.apk` or extract the debug artifact from GitHub Actions. Android may ask you to allow installation from your browser or Files app.
 
 A debug certificate generally cannot update a release-signed installation. Preserve the same application ID, original release key and increasing versionCode for data-preserving updates. Do not uninstall a valued installation merely to bypass a certificate mismatch.
 

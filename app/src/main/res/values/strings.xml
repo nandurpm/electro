@@ -267,4 +267,14 @@
     <string name="language_english">Language: English</string>
     <string name="offline_by_design">Offline by design</string>
     <string name="save_result">Save result</string>
+    <string name="show_worked_example">Show worked example</string>
+    <string name="hide_worked_example">Hide worked example</string>
+    <string name="load_worked_example">Replace inputs with example</string>
+    <string name="restore_worked_example_inputs">Restore previous inputs</string>
+    <string name="example_ohm_en">An ideal 5 V source across 1 kΩ gives 5 mA and 25 mW. Leave current and power blank so the calculator can find them.</string>
+    <string name="example_ohm_ta">1 kΩ மின்தடைக்கு 5 V கொடுத்தால், மின்னோட்டம் 5 mA; மின்திறன் 25 mW. இவற்றைக் கணக்கிட மின்னோட்டம், மின்திறன் புலங்களைக் காலியாக விடுங்கள்.</string>
+    <string name="example_divider_en">A 12 V divider with two 10 kΩ resistors gives 6 V without a load. Add a 10 kΩ load in parallel with the lower resistor and the output drops to 4 V.</string>
+    <string name="example_divider_ta">12 V மின்னழுத்தப் பகுப்பியில் இரண்டு 10 kΩ மின்தடைகள் இருந்தால், சுமை இல்லாமல் 6 V கிடைக்கும். கீழ் மின்தடைக்கு இணையாக 10 kΩ சுமையைச் சேர்த்தால் வெளியீடு 4 V ஆகக் குறையும்.</string>
+    <string name="example_voltage_drop_en">In this two-wire DC model, two 2 m copper conductors at 20 °C each have an area of 0.25 mm². At 1 A, a 5 V source gives about 4.724 V at the load. This excludes connector resistance and does not select a cable for installation.</string>
+    <string name="example_voltage_drop_ta">இந்த இருகம்பி DC மாதிரியில், 20 °C வெப்பநிலையில் தலா 2 m நீளமும் 0.25 mm² குறுக்குவெட்டுப் பரப்பும் கொண்ட செப்புக் கம்பிகள் உள்ளன. 1 A மின்னோட்டத்தில் 5 V வழங்கும்போது சுமையில் சுமார் 4.724 V கிடைக்கும். இணைப்புகளின் மின்தடை இதில் சேர்க்கப்படவில்லை; நிறுவ வேண்டிய கம்பியை இது தேர்வு செய்யாது.</string>
 </resources>

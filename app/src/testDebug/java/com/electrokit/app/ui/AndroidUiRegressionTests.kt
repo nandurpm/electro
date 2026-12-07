@@ -149,6 +149,44 @@ class AndroidUiRegressionTests {
         ui.onNodeWithText("Current: 1.2 mA", substring = true).assertExists()
     }
 
+    @Test
+    fun workedExampleKeepsInputsUntilLoadedAndCanRestoreThePreviousUnits() {
+        openCalculator("Ohm’s Law")
+        input("Voltage", "12")
+        input("Current", "")
+        input("Power", "")
+        ui.onNodeWithText("Ω", substring = false).performScrollTo().performClick()
+        ui.onNodeWithText("kΩ", substring = false).performClick()
+        input("Resistance", "2")
+        ui.onNodeWithText("Current: 6 mA", substring = true).assertExists()
+
+        ui.onNodeWithText("Show worked example").performScrollTo().performClick()
+        ui.onNodeWithText("1 kΩ மின்தடைக்கு 5 V", substring = true).assertExists()
+        ui.onNodeWithText("Current: 6 mA", substring = true).assertExists()
+        ui.onNodeWithText("Replace inputs with example").performScrollTo().performClick()
+        ui.onNodeWithText("Current: 5 mA", substring = true).assertExists()
+
+        ui.onNodeWithText("Restore previous inputs").performScrollTo().performClick()
+        ui.onNodeWithText("Current: 6 mA", substring = true).assertExists()
+        ui.onNodeWithText("kΩ", substring = false).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w840dp-h900dp")
+    fun loadedDividerExampleRestoresTheCalculationModeOnWideScreens() {
+        openCalculator("Voltage divider")
+        ui.onNode(hasText("Mode:", substring = true)).performScrollTo().performClick()
+        ui.onNodeWithText("Find R2", substring = false).performClick()
+        ui.onNodeWithText("Show worked example").performScrollTo().performClick()
+        ui.onNodeWithText("Replace inputs with example").performScrollTo().performClick()
+        ui.onNodeWithText("Vout: 4 V", substring = true).assertExists()
+        ui.activityRule.scenario.recreate()
+        ui.waitForIdle()
+        ui.onNodeWithText("Vout: 4 V", substring = true).assertExists()
+        ui.onNodeWithText("Restore previous inputs").performScrollTo().performClick()
+        ui.onNodeWithText("Mode: Find R2", substring = false).assertExists()
+    }
+
     /**
      * Verifies fractional tolerance uses percent text; unexpected behaviour fails the test visibly.
      *

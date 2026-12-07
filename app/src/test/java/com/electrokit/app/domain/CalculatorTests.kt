@@ -91,6 +91,39 @@ class CalculatorTests {
         Circuits.ohm(12.0, 1.0, 12.0, null)
     }
 
+    @Test
+    fun workedExampleInputsMatchTheCalculatorAndTeachingText() {
+        val ohm = workedExampleInputs(4)!!
+        assertEquals("", ohm["i"])
+        assertEquals("", ohm["p"])
+        val ohmResult = Calculators.calculate(4, ohm, 0)
+        assertTrue(ohmResult is Calculation.Value)
+        assertTrue(ohmResult.text.contains("Current: 5 mA"))
+        assertTrue(ohmResult.text.contains("Power: 25 mW"))
+
+        val divider = workedExampleInputs(7)!!
+        assertEquals("Vout: 4 V", Calculators.calculate(7, divider, 0).text)
+        assertEquals("Vout: 6 V", Calculators.calculate(7, divider + ("load" to ""), 0).text)
+
+        val voltageDrop = workedExampleInputs(19)!!
+        val dropResult = Calculators.calculate(19, voltageDrop, 0)
+        assertTrue(dropResult is Calculation.Value)
+        assertTrue(dropResult.text.contains("Voltage drop: 275.856 mV"))
+        assertTrue(dropResult.text.contains("Load voltage: 4.72414 V"))
+    }
+
+    @Test
+    fun workedExamplesReplaceOnlyKnownFieldsWithoutCarryingUnitMultipliers() {
+        for (id in listOf(4, 7, 19)) {
+            val inputs = workedExampleInputs(id)!!
+            val fields = Calculators.spec(id).fields
+            assertEquals(fields.map { it.key }.toSet(), inputs.keys)
+            assertFalse(inputs.keys.any { it.startsWith("unit_") })
+        }
+        assertNull(workedExampleInputs(1))
+        assertNull(workedExampleInputs(24))
+    }
+
     /**
      * Verifies parallel rejects zero; unexpected behaviour fails the test visibly.
      *
