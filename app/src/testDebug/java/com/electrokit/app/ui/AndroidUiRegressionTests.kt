@@ -149,9 +149,16 @@ class AndroidUiRegressionTests {
         ui.onNodeWithText("Current: 1.2 mA", substring = true).assertExists()
     }
 
+    private fun resetOpenedCalculator() {
+        ui.onNodeWithText("Reset", substring = false).performScrollTo().performClick()
+        ui.waitForIdle()
+    }
+
     @Test
     fun workedExampleKeepsInputsUntilLoadedAndCanRestoreThePreviousUnits() {
         openCalculator("Ohm’s Law")
+        // Earlier scenarios may have left the resistance selector in kΩ.
+        resetOpenedCalculator()
         input("Voltage", "12")
         input("Current", "")
         input("Power", "")
@@ -169,12 +176,14 @@ class AndroidUiRegressionTests {
         ui.onNodeWithText("Restore previous inputs").performScrollTo().performClick()
         ui.onNodeWithText("Current: 6 mA", substring = true).assertExists()
         ui.onNodeWithText("kΩ", substring = false).assertExists()
+        resetOpenedCalculator()
     }
 
     @Test
     @Config(qualifiers = "w840dp-h900dp")
     fun loadedDividerExampleRestoresTheCalculationModeOnWideScreens() {
         openCalculator("Voltage divider")
+        resetOpenedCalculator()
         ui.onNode(hasText("Mode:", substring = true)).performScrollTo().performClick()
         ui.onNodeWithText("Find R2", substring = false).performClick()
         ui.onNodeWithText("Show worked example").performScrollTo().performClick()
@@ -185,6 +194,7 @@ class AndroidUiRegressionTests {
         ui.onNodeWithText("Vout: 4 V", substring = true).assertExists()
         ui.onNodeWithText("Restore previous inputs").performScrollTo().performClick()
         ui.onNodeWithText("Mode: Find R2", substring = false).assertExists()
+        resetOpenedCalculator()
     }
 
     /**
@@ -250,7 +260,10 @@ class AndroidUiRegressionTests {
     @Test
     fun calculatorInputSurvivesActivityRecreation() {
         openCalculator("Voltage divider")
+        // Set output mode, default 10 kΩ resistors and no load before testing restoration.
+        resetOpenedCalculator()
         input("Input voltage", "24")
+        ui.onNodeWithText("Vout: 12 V", substring = true).assertExists()
         org.robolectric.RuntimeEnvironment.setQualifiers("w800dp-h360dp-land")
         ui.activityRule.scenario.recreate()
         ui.waitForIdle()
