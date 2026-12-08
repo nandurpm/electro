@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
- <string name="app_name">ELECTRO</string>
+ <string name="app_name">CircuitScope</string>
  <string name="settings">Settings</string>
  <string name="light_theme">Light theme</string>
  <string name="share_results">Share results</string>
@@ -20,10 +20,10 @@
  <string name="ui_result">RESULT</string>
  <string name="ui_formula_assumptions">FORMULA &amp; ASSUMPTIONS</string>
 
- <string name="share_chooser">Share Electro</string>
+ <string name="share_chooser">Share CircuitScope</string>
  <string name="plugins_title">Databases</string>
  <string name="back">Back</string>
- <string name="logo_description">ELECTRO lightning logo</string>
+ <string name="logo_description">CircuitScope lightning logo</string>
  <string name="menu">Menu</string>
  <string name="default_order">Default order</string>
  <string name="sort_az">Sort A–Z</string>
@@ -70,9 +70,9 @@
  <string name="mono_accessibility">NE555: pins 8 and 4 to supply, 1 to ground; RA from supply to pins 6 and 7; capacitor from pins 6 and 7 to ground; trigger pin 2 pulsed low, output pin 3. Pin 5 bypass to ground.</string>
  <string name="astable_accessibility">NE555: pins 8 and 4 to supply, 1 to ground. RA supply to pin 7; RB pin 7 to joined pins 2 and 6; timing capacitor to ground; output pin 3; pin 5 bypass capacitor to ground.</string>
  <string name="transformation_accessibility">Star: three resistors meet at a common centre. Delta: three resistors form the sides of a triangle between A, B and C.</string>
- <string name="info_body">ELECTRO\n\nAn offline-first electrical and electronics toolkit with calculators, pin-outs and detailed learning lessons. No advertising or account. Internet is used only for optional official GitHub update checks.\n\nVersion %1$s\n\nConfirm exact parts and ratings with the manufacturer.</string>
- <string name="credits_body">Designed and authored for Electro.\n\nKotlin and kotlinx.serialization — JetBrains (Apache 2.0).\nAndroidX, Jetpack Compose, Material 3, Navigation, Lifecycle, DataStore — Android Open Source Project (Apache 2.0).\nMaterial Icons — Google (Apache 2.0).\nJUnit 4 — EPL 1.0.\nGradle wrapper — Apache 2.0.\n\nComponent names identify manufacturers’ parts and remain their respective owners’ marks. Dataset descriptions, circuit motifs and connector drawings are original. Reference URLs are listed on relevant pages and in SOURCES.md; browsing is not required by the app.</string>
- <string name="changes_body">%1$s • ELECTRO Bug Fixes\n\nFixed broken update dialog code introduced during a recent merge. Improved release checking and made updates open the official GitHub release page for manual review. ELECTRO no longer requests unknown-app installation access or installs APKs itself. All other tools and settings remain.</string>
+ <string name="info_body">CircuitScope (formerly ELECTRO)\n\nAn offline-first electrical and electronics toolkit with calculators, pin-outs and detailed learning lessons. No advertising or account. Internet is used for official version checks or when you choose to open the CircuitScope website.\n\nVersion %1$s\n\nConfirm exact parts and ratings with the manufacturer.</string>
+ <string name="credits_body">Designed and authored for CircuitScope (formerly ELECTRO).\n\nKotlin and kotlinx.serialization — JetBrains (Apache 2.0).\nAndroidX, Jetpack Compose, Material 3, Navigation, Lifecycle, DataStore — Android Open Source Project (Apache 2.0).\nMaterial Icons — Google (Apache 2.0).\nJUnit 4 — EPL 1.0.\nGradle wrapper — Apache 2.0.\n\nComponent names identify manufacturers’ parts and remain their respective owners’ marks. Dataset descriptions, circuit motifs and connector drawings are original. Reference URLs are listed on relevant pages and in SOURCES.md; browsing is not required by the app.</string>
+ <string name="changes_body">%1$s • CircuitScope\n\nELECTRO is now CircuitScope. The offline tools, lessons and saved data continue in the same app. This update adds website links and optional alerts for verified releases.</string>
  <plurals name="tool_count"><item quantity="one">%1$d tool • available offline</item><item quantity="other">%1$d tools • available offline</item></plurals>
  <plurals name="open_module"><item quantity="one">OPEN DATABASE (%1$d entry)</item><item quantity="other">OPEN DATABASE (%1$d entries)</item></plurals>
  <plurals name="part_count"><item quantity="one">%1$d entry • package choices vary</item><item quantity="other">%1$d entries • package choices vary</item></plurals>
@@ -187,8 +187,8 @@
     <string name="workbench_automatic_checks_for_new_versions" formatted="false">Automatic checks for new versions</string>
     <string name="workbench_check_now" formatted="false">Check now</string>
     <string name="workbench_major_and_feature_updates_are_required_maintenance_patches_can_be" formatted="false">Major and feature updates are required. Maintenance patches can be postponed with Later. Downloads open on GitHub.</string>
-    <string name="workbench_github_receives_your_connection_ip_during_update_checks_automatic" formatted="false">GitHub receives your connection IP during update checks. Automatic checks are cached for six hours. Calculators and learning content remain offline.</string>
-    <string name="workbench_no_accounts_advertising_or_analytics_your_calculators_inputs_favo" formatted="false">No accounts, advertising or analytics. Your calculators, inputs, favorites and lessons remain local. Optional app-version checks contact GitHub; ELECTRO does not install APKs or request unknown-app installation access.</string>
+    <string name="workbench_github_receives_your_connection_ip_during_update_checks_automatic" formatted="false">GitHub receives your connection IP during update checks. Automatic checks are cached for six hours. Optional background alerts are typically checked twice a day; Android can defer them. Calculators and learning content remain offline.</string>
+    <string name="workbench_no_accounts_advertising_or_analytics_your_calculators_inputs_favo" formatted="false">No accounts, advertising or analytics. Your calculators, inputs, favorites and lessons remain local. Optional app-version checks contact GitHub; CircuitScope does not install APKs or request unknown-app installation access.</string>
     <string name="workbench_clear_saved_results" formatted="false">Clear saved results?</string>
     <string name="workbench_your_favorites_and_calculator_inputs_will_be_retained" formatted="false">Your favorites and calculator inputs will be retained.</string>
     <string name="workbench_clear_history" formatted="false">Clear history</string>
@@ -242,8 +242,8 @@
     <string name="component_not_supplied">Not supplied</string>
     <string name="update_required_message">A required major or feature update is available. Open the official release page and install the update to continue.</string>
     <string name="update_optional_message">A maintenance patch is available. Update now or choose Later.</string>
-    <string name="update_current_version">ELECTRO %1$s is up to date.</string>
-    <string name="update_browser_failed">Unable to open the official ELECTRO release page.</string>
+    <string name="update_current_version">CircuitScope %1$s is up to date.</string>
+    <string name="update_browser_failed">Unable to open the official CircuitScope release page.</string>
     <string name="update_network_failed">Unable to check GitHub releases. Connect to the internet and retry.</string>
     <string name="update_versions">Installed: %1$s\nNew: %2$s</string>
     <string name="update_rate_limited">GitHub is limiting update checks on this network. Try again later or open the official Releases page in your browser.</string>
@@ -261,7 +261,7 @@
     <string name="compare_selected">Compare selected (%1$d/3)</string>
     <string name="compare_components">Compare components</string>
     <string name="close_action">Close</string>
-    <string name="about_electro">About ELECTRO</string>
+    <string name="about_electro">About CircuitScope</string>
     <string name="share_calculation">Share calculation</string>
     <string name="appearance_label">Appearance</string>
     <string name="language_english">Language: English</string>
@@ -277,4 +277,16 @@
     <string name="example_divider_ta">12 V மின்னழுத்தப் பகுப்பியில் இரண்டு 10 kΩ மின்தடைகள் இருந்தால், சுமை இல்லாமல் 6 V கிடைக்கும். கீழ் மின்தடைக்கு இணையாக 10 kΩ சுமையைச் சேர்த்தால் வெளியீடு 4 V ஆகக் குறையும்.</string>
     <string name="example_voltage_drop_en">In this two-wire DC model, two 2 m copper conductors at 20 °C each have an area of 0.25 mm². At 1 A, a 5 V source gives about 4.724 V at the load. This excludes connector resistance and does not select a cable for installation.</string>
     <string name="example_voltage_drop_ta">இந்த இருகம்பி DC மாதிரியில், 20 °C வெப்பநிலையில் தலா 2 m நீளமும் 0.25 mm² குறுக்குவெட்டுப் பரப்பும் கொண்ட செப்புக் கம்பிகள் உள்ளன. 1 A மின்னோட்டத்தில் 5 V வழங்கும்போது சுமையில் சுமார் 4.724 V கிடைக்கும். இணைப்புகளின் மின்தடை இதில் சேர்க்கப்படவில்லை; நிறுவ வேண்டிய கம்பியை இது தேர்வு செய்யாது.</string>
+ <string name="circuitscope_website">CircuitScope website</string>
+ <string name="circuitscope_online_hint">Open the official website, ElectroLab or Ask CircuitScope in your browser.</string>
+ <string name="circuitscope_lab">Web ElectroLab</string>
+ <string name="circuitscope_ask">Ask CircuitScope</string>
+ <string name="circuitscope_browser_unavailable">No browser is available to open CircuitScope.</string>
+ <string name="release_alerts_channel">CircuitScope app updates</string>
+ <string name="release_alert_title">CircuitScope update available</string>
+ <string name="release_alert_body">Version %1$s is available. Open CircuitScope to review the update.</string>
+ <string name="release_alerts_enable">Enable update notifications</string>
+ <string name="release_alerts_disable">Turn off update notifications</string>
+ <string name="release_alerts_denied">Notifications are blocked in Android settings. Foreground update checks still work.</string>
+ <string name="release_alerts_system_settings">Android notification settings</string>
 </resources>

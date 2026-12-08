@@ -40,14 +40,21 @@ constructor(
                     }
                 state.value = state.value.copy(pending = restored)
                 initialized = true
-                if (!BuildConfig.DEBUG && withContext(worker) { UpdateSettings.autoCheck(context) })
-                    check(false)
+                checkAutomatically()
             }
         }
     }
 
+    /** @return Unit after scheduling a preference-respecting foreground check. */
+    fun checkAutomatically() {
+        if (BuildConfig.DEBUG || !initialized || state.value.checking) return
+        viewModelScope.launch {
+            if (withContext(worker) { UpdateSettings.autoCheck(context) }) check(false)
+        }
+    }
+
     /**
-     * @param manual True bypasses network cache and an optional patch dismissal.
+     * @param manual True bypasses the network cache and an optional patch dismissal.
      * @return Unit; asynchronous metadata checks update presentation state.
      */
     fun check(manual: Boolean) {

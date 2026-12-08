@@ -553,9 +553,11 @@ fun ProfileScreen(
                         onCheckedChange = { enabled ->
                             autoCheck = enabled
                             com.electrokit.app.update.UpdateSettings.setAutoCheck(context, enabled)
+                            com.electrokit.app.update.UpdateNotifications.syncSchedule(context)
                         },
                     )
                 }
+                ReleaseNotificationControls(autoCheck)
                 TextButton(onClick = onCheckUpdates) {
                     Text(stringResource(R.string.workbench_check_now))
                 }
@@ -584,8 +586,24 @@ fun ProfileScreen(
                 )
             },
         )
+        val webContext = androidx.compose.ui.platform.LocalContext.current
         ProfileRow(
-            "About ELECTRO",
+            stringResource(R.string.circuitscope_website),
+            stringResource(R.string.circuitscope_online_hint),
+            "↗",
+            Color(0xFF008C61),
+            onClick = { CircuitScopeOnline.open(webContext, CircuitScopeOnline.Page.HOME) },
+            details = {
+                TextButton({ CircuitScopeOnline.open(webContext, CircuitScopeOnline.Page.LAB) }) {
+                    Text(stringResource(R.string.circuitscope_lab))
+                }
+                TextButton({ CircuitScopeOnline.open(webContext, CircuitScopeOnline.Page.ASK) }) {
+                    Text(stringResource(R.string.circuitscope_ask))
+                }
+            },
+        )
+        ProfileRow(
+            stringResource(R.string.about_electro),
             "Version ${BuildConfig.VERSION_NAME}",
             "i",
             Color(0xFF007CAD),

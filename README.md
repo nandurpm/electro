@@ -1,4 +1,4 @@
-# ELECTRO
+# CircuitScope for Android (formerly ELECTRO)
 
 **Electrical • Electronics • Offline Reference**
 
@@ -9,8 +9,9 @@ Offline-first native Android electronics toolkit. Application ID **`com.electrok
 
 - Material 3 dark-blue, light and system appearance; persistent header/search and visible Android system bars.
 - Interactive multimeter training: seven exercises with diagrams, test steps, examples, common mistakes and safety precautions.
-- In-app GitHub release checks show verified patch and feature releases and open the official release page for manual review. ELECTRO does not download or install APKs itself. Patch updates can be postponed with Later (remembered for that version). Once verified, major/feature updates require opening the official release and installing the compatible update before continuing; the requirement persists offline.
-- INTERNET permission is used only for optional GitHub release metadata checks; all learning, calculations and saved settings work locally.
+- In-app GitHub release checks show verified patch and feature releases and open the official release page for manual review. CircuitScope does not download or install APKs itself. Patch updates can be postponed with Later (remembered for that version). Once verified, major/feature updates require opening the official release and installing the compatible update before continuing; the requirement persists offline.
+- The official CircuitScope website, ElectroLab, and Ask CircuitScope are available from Profile. Links open in your browser; the Android tools and lessons remain offline.
+- The app checks official GitHub release metadata on launch and resume when enabled. Optional Android update alerts use an on-device, network-constrained background check, generally twice a day. Android decides exact timing. Alerts are not server push, and declining them leaves the offline tools and in-app checks available.
 - Home, Tools, Learn, Favorites and Profile, with recent public tools, bookmarks, saved calculation snapshots and retained raw inputs.
 - All original **31 calculators, 55 pinout entries, 21 resources and three Parts/AVR/PIC databases** remain reachable.
 - Seven additional utilities: ideal transformer, battery/UPS runtime, explicit-resistivity DC cable voltage-drop sizing, single-phase power factor, energy/cost, temperature and bounded scientific arithmetic.
@@ -23,7 +24,7 @@ Exact manufacturer ratings, terminal drawings and part-specific test procedures 
 
 ## Installation
 
-For the production release, download the signed APK from the [latest official release](https://github.com/nandurpm/electro/releases/latest). For development, build `app/build/outputs/apk/debug/app-debug.apk` or extract the debug artifact from GitHub Actions. Android may ask you to allow installation from your browser or Files app.
+The public release may still show the previous ELECTRO brand. For production, download the signed APK from the [latest official release](https://github.com/nandurpm/electro/releases/latest). For development, build `app/build/outputs/apk/debug/app-debug.apk` or extract the debug artifact from GitHub Actions. Android may ask you to allow installation from your browser or Files app.
 
 A debug certificate generally cannot update a release-signed installation. Preserve the same application ID, original release key and increasing versionCode for data-preserving updates. Do not uninstall a valued installation merely to bypass a certificate mismatch.
 

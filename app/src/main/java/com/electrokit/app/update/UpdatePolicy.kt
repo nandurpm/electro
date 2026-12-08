@@ -41,6 +41,21 @@ enum class UpdatePriority {
 /** e.g. 4.3.1 is optional over 4.3.0, but 4.4.0 is a required feature release. */
 object UpdatePolicy {
     /**
+     * @param installed Installed app version.
+     * @param published Valid stable candidate from the official release checker.
+     * @param lastAlert Version already announced on this device, if any.
+     * @param patchDismissed Whether this specific optional release was postponed.
+     * @return True if the candidate is newer and this device should show it once.
+     */
+    fun shouldShowAlert(
+        installed: String, published: String, lastAlert: String?, patchDismissed: Boolean,
+    ): Boolean {
+        val priority = priority(installed, published)
+        return priority != UpdatePriority.NONE && published != lastAlert &&
+            (priority != UpdatePriority.OPTIONAL_PATCH || !patchDismissed)
+    }
+
+    /**
      * Checks whether official release metadata has withdrawn a remembered higher version.
      *
      * @param required Previously recorded version requirement.

@@ -37,10 +37,15 @@ for key,entries in modules.items():
             try: float(value)
             except ValueError: raise AssertionError((part['name'],name,value))
 manifest=(root/'app/src/main/AndroidManifest.xml').read_text()
-# The app uses only INTERNET to retrieve optional published release metadata; prohibit other permissions.
+# Allow only release lookup, optional Android alerts, and persistence of the in-app alert job.
 import re
 permissions = re.findall(r'<uses-permission\s+android:name="([^"]+)"\s*/>', manifest)
-assert permissions == ['android.permission.INTERNET'], ('Unexpected app permission', permissions)
+assert sorted(permissions) == sorted([
+    'android.permission.INTERNET',
+    'android.permission.POST_NOTIFICATIONS',
+    'android.permission.RECEIVE_BOOT_COMPLETED',
+]), ('Unexpected app permission', permissions)
+assert 'android:permission="android.permission.BIND_JOB_SERVICE"' in manifest
 # The standard Android XML namespace uses http://; disallow only cleartext network traffic.
 assert 'android:usesCleartextTraffic="true"' not in manifest
 assert 'android:networkSecurityConfig' not in manifest

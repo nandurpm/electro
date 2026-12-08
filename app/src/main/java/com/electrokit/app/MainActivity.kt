@@ -11,7 +11,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.electrokit.app.update.UpdateNotifications
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.electrokit.app.data.StartupTheme
 import com.electrokit.app.ui.screens.ElectroApp
@@ -74,6 +77,10 @@ class MainActivity : ComponentActivity() {
 
             val updater: com.electrokit.app.update.UpdateViewModel = viewModel()
             val update by updater.updates.collectAsStateWithLifecycle()
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                UpdateNotifications.syncSchedule(this@MainActivity)
+                updater.checkAutomatically()
+            }
             fun openReleasePage(release: UpdateRelease) {
                 try {
                     startActivity(
