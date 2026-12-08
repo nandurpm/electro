@@ -52,10 +52,11 @@ object ReleaseChecker {
         }
         val conn = URL(ENDPOINT).openConnection() as HttpURLConnection
         try {
+            conn.instanceFollowRedirects = false
             conn.connectTimeout = 9000
             conn.readTimeout = 9000
             conn.setRequestProperty("Accept", "application/vnd.github+json")
-            conn.setRequestProperty("User-Agent", "ELECTRO-Android-Release-Checker")
+            conn.setRequestProperty("User-Agent", "CircuitScope-Android-Release-Checker")
             val status = conn.responseCode
             if (status == 403 || status == 429) throw ReleaseRateLimitException()
             if (status != HttpURLConnection.HTTP_OK) error("GitHub release unavailable")

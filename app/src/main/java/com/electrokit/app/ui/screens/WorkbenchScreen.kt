@@ -227,7 +227,7 @@ fun MainScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column {
-                Bar("ELECTRO", brand = true) {
+                Bar(stringResource(R.string.app_name), brand = true) {
                     IconButton(onClick = { info(0) }) { Icon(Icons.Default.Info, "Info") }
                     IconButton(onClick = { menu = true }) { Icon(Icons.Default.Settings, "Menu") }
                     DropdownMenu(menu, { menu = false }) {
@@ -236,6 +236,14 @@ fun MainScreen(
                             onClick = {
                                 menu = false
                                 settings()
+                            },
+                        )
+                        val onlineContext = androidx.compose.ui.platform.LocalContext.current
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.circuitscope_website)) },
+                            onClick = {
+                                menu = false
+                                CircuitScopeOnline.open(onlineContext, CircuitScopeOnline.Page.HOME)
                             },
                         )
                         DropdownMenuItem(
@@ -851,7 +859,7 @@ fun ElectroSettings(vm: AppViewModel, prefs: PreferencesState, modifier: Modifie
                 CategoryBadge("Components", Modifier.size(48.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("ELECTRO", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
                     Text(
                         stringResource(R.string.workbench_your_electronics_workspace),
                         style = MaterialTheme.typography.bodySmall,
@@ -898,7 +906,7 @@ fun ElectroSettings(vm: AppViewModel, prefs: PreferencesState, modifier: Modifie
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "ELECTRO ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
