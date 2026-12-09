@@ -18,3 +18,15 @@ python3 -m unittest discover -s scripts -p 'test_verify_upgrade_ui_fixture.py'
 ```
 
 This checker reads XML only. It does not download or install APKs, access an emulator or account, synthesize evidence, read app storage, collect snapshots, or prove snapshot provenance. All current tests use synthetic XML. Notification-channel/OEM behavior is a separate live test.
+
+## Run the private check
+
+Use a fresh emulator on a protected workstation with emulator network access blocked at the host. Enable airplane mode and disable Wi-Fi and mobile data before starting. Do not use a personal device, an existing installation, or real account data. Obtain the original public ELECTRO APK and build the candidate with a higher versionName and versionCode in an isolated checkout; use the existing release signer in the protected signing environment. Do not commit a test version bump or run the publishing workflow. Keep the signing key and both APKs out of the PR, logs and uploaded artifacts.
+
+```sh
+bash scripts/run_private_signed_upgrade.sh emulator-5554 \
+  /private/ELECTRO-4.7.0.apk /private/candidate.apk \
+  "$ANDROID_HOME/build-tools/36.0.0" 4.7.1 37
+```
+
+The last two arguments must match the signed candidate. The example is a private test version, not a public version decision. The script checks the original certificate, baseline checksum, package and version before installing anything, then guides the operator through collecting evidence. It validates the baseline before replacement, does not uninstall or clear data, and checks the original UID and fixture after a cold restart. Temporary XML is removed on exit. The runner needs ADB, Python 3, Bash and GNU timeout. A passing run does not verify online update fetching, device notification behavior or push delivery.
