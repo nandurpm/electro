@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Exercise a real saved Dark preference across a signed in-place upgrade."""
+import argparse
+import re
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+from verify_upgrade_ui_fixture import PACKAGE, app_nodes, exact, text
+
+ACTIVITY = f"{PACKAGE}/.MainActivity"
+
+
+class CheckError(Exception):
+    """A device or UI assertion failed."""
+
+
+def run(serial, *args):
+    result = subprocess.run(
+        ["adb", "-s", serial, *args], capture_output=True, timeout=120
+    )
+    if result.returncode:
+        raise CheckError(f"ADB step failed: {args[0]}")
+    return result.stdout
+
+
+def offline(serial):
+    states = (
+        ("airplane_mode_on", b"1"),
+        ("wifi_on", b"0"),
+        ("mobile_data", b"0"),
+    )
+    if any(run(serial, "shell", "settings", "get", "global", key).strip() != expected
+           for key, expected in states):
+        raise CheckError("Emulator network settings are not offline")
+    if run(serial, "shell", "ip route show default; ip -6 route show default").strip():
+        raise CheckError("Emulator still has a default network route")
+
+
+def identity(serial):
+    output = run(
+        serial, "shell", "cmd", "package", "list", "packages", "-U", "--user", "0", PACKAGE
+    ).decode()
+    return re.findall(rf"^package:{re.escape(PACKAGE)}[ \t]+uid:(\d+)\s*$", output, re.M)
+
+
+def install(serial, apk, code, expected_uid=None):
+    offline(serial)
+    arguments = ["-r"] if expected_uid is not None else []
+    output = run(serial, "install", *arguments, apk)
+    if output.splitlines()[-1:] != [b"Success"]:
+        raise CheckError("APK install did not report Success")
+    uids = identity(serial)
+    if len(uids) != 1 or (expected_uid is not None and uids[0] != expected_uid):
+        raise CheckError("Wrong package or app UID after installation")
+    dump = run(serial, "shell", "dumpsys", "package", PACKAGE).decode()
+    if not re.search(rf"^\s*versionCode={code}(?:\s|$)", dump, re.M):
+        raise CheckError("Wrong installed version code")
+    return uids[0]
+
+
+def restart(serial):
+    run(serial, "shell", "am", "force-stop", PACKAGE)
+    if b"Status: ok" not in run(serial, "shell", "am", "start", "-W", "-n", ACTIVITY):
+        raise CheckError("Cold launch failed")
+
+
+def selected(nodes, label):
+    return any(
+        (node.get("selected") == "true" or node.get("checked") == "true")
+        and {text(child) for child in node.iter("node") if text(child)} == {label}
+        for node in nodes
+    )
+
+
+def center(value):
+    coordinates = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", value)
+    if not coordinates:
+        return None
+    left, top, right, bottom = map(int, coordinates.groups())
+    return ((left + right) // 2, (top + bottom) // 2) if right > left and bottom > top else None
+
+
+class Screen:
+    def __init__(self, serial, local):
+        self.serial = serial
+        self.local = local
+        self.remote = f"/data/local/tmp/electro-theme-{local.parent.name}.xml"
+
+    def wait(self, predicate, checkpoint):
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            try:
+                run(self.serial, "shell", "rm", "-f", self.remote)
+                run(self.serial, "shell", "uiautomator", "dump", self.remote)
+                self.local.write_bytes(run(self.serial, "exec-out", "cat", self.remote))
+                nodes = app_nodes(self.local)
+                if predicate(nodes):
+                    return nodes
+            except (CheckError, ValueError):
+                pass
+            time.sleep(1)
+        raise CheckError(f"UI checkpoint not reached: {checkpoint}")
+
+    def tap(self, label):
+        nodes = self.wait(lambda ns: exact(ns, label), label)
+        points = {center(n.get("bounds", "")) for n in nodes if text(n) == label}
+        points.discard(None)
+        if len(points) != 1:
+            raise CheckError(f"UI control not uniquely visible: {label}")
+        x, y = points.pop()
+        run(self.serial, "shell", "input", "tap", str(x), str(y))
+
+    def appearance(self, brand):
+        restart(self.serial)
+        self.wait(lambda ns: all(exact(ns, x) for x in (brand, "Home", "Tools")), brand)
+        self.tap("Profile")
+        self.tap("Appearance")
+        self.wait(lambda ns: all(exact(ns, x) for x in ("Dark", "Light")), "Appearance choices")
+
+
+def check(serial, baseline, candidate, code):
+    if not re.fullmatch(r"emulator-\d+", serial):
+        raise CheckError("Use a disposable local emulator, never a physical device")
+    if run(serial, "shell", "getprop", "ro.kernel.qemu").strip() != b"1" or identity(serial):
+        raise CheckError("Expected a fresh emulator with no existing ELECTRO installation")
+    with tempfile.TemporaryDirectory(prefix="electro-theme-") as directory:
+        screen = Screen(serial, Path(directory) / "window.xml")
+        try:
+            uid = install(serial, baseline, 36)
+            screen.appearance("ELECTRO")
+            screen.tap("Dark")
+            screen.wait(lambda ns: selected(ns, "Dark"), "Dark selected on baseline")
+            screen.appearance("ELECTRO")
+            screen.wait(lambda ns: selected(ns, "Dark"), "Dark retained after baseline restart")
+            install(serial, candidate, code, uid)
+            screen.appearance("CircuitScope")
+            # No setting changes or data restore after replacement.
+            screen.wait(lambda ns: selected(ns, "Dark"), "Dark retained after signed upgrade")
+            offline(serial)
+        finally:
+            run(serial, "shell", "rm", "-f", screen.remote)
+    print("PASS: same-UID signed upgrade, offline startup and saved Dark theme.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("serial")
+    parser.add_argument("baseline")
+    parser.add_argument("candidate")
+    parser.add_argument("code", type=int)
+    try:
+        check(**vars(parser.parse_args()))
+    except (CheckError, OSError, subprocess.TimeoutExpired) as exc:
+        raise SystemExit(f"Private upgrade check failed: {exc}") from None
