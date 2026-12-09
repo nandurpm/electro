@@ -30,3 +30,7 @@ bash scripts/run_private_signed_upgrade.sh emulator-5554 \
 ```
 
 The last two arguments must match the signed candidate. The example is a private test version, not a public version decision. The script checks the original certificate, baseline checksum, package and version before installing anything, then guides the operator through collecting evidence. It validates the baseline before replacement, does not uninstall or clear data, and checks the original UID and fixture after a cold restart. Temporary XML is removed on exit. The runner needs ADB, Python 3, Bash and GNU timeout. A passing run does not verify online update fetching, device notification behavior or push delivery.
+
+### Automated private smoke check
+
+The separate **Private signed Android upgrade** workflow is manual and uses a reviewed main commit and the existing protected signing environment. It builds 4.7.1/37 only in the runner checkout, verifies the original signer, replaces the genuine 4.7.0 install, checks package UID and version, and verifies that the non-default Dark theme persists through a cold launch. It does not upload APKs or snapshots or publish a release. The full interactive check above remains necessary to verify favorites, saved calculations and inputs. Neither procedure checks remote notification delivery.

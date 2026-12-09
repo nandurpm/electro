@@ -1,0 +1,110 @@
+name: Private signed Android upgrade
+on:
+  workflow_dispatch:
+    inputs:
+      expected_main_sha:
+        description: Reviewed 40-character main commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'nandurpm/electro'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: release-signing
+    steps:
+      - name: Require the exact reviewed main revision
+        env:
+          EXPECTED: ${{ inputs.expected_main_sha }}
+        run: |
+          [[ "$EXPECTED" =~ ^[a-f0-9]{40}$ && "$EXPECTED" == "$GITHUB_SHA" ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check signing environment protections
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_ENVIRONMENT: release-signing
+        run: python3 scripts/verify_signing_environment.py
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: ''
+      - name: Stage candidate version locally and build unsigned
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.1' 'build-tools;36.0.0'
+          echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('app/build.gradle.kts')
+          s = p.read_text()
+          for pattern, replacement in [
+              (r'^([ \t]*versionCode[ \t]*=[ \t]*)36[ \t]*$', r'\g<1>37'),
+              (r'^([ \t]*versionName[ \t]*=[ \t]*)"4\.7\.0"[ \t]*$', r'\g<1>"4.7.1"'),
+          ]:
+              s, count = re.subn(pattern, replacement, s, flags=re.M)
+              if count != 1:
+                  raise SystemExit('Baseline source version changed; review new test inputs.')
+          p.write_text(s)
+          PY
+          ./gradlew :app:assembleRelease --no-daemon --no-build-cache
+          install -m 600 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/electro-private-unsigned.apk"
+          rm -f app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Fetch existing public baseline and start disposable emulator
+        run: |
+          set -euo pipefail
+          umask 077
+          curl -fsSL --max-time 120 'https://github.com/nandurpm/electro/releases/download/v4.7.0/ELECTRO-4.7.0.apk' -o "$RUNNER_TEMP/electro-private-baseline.apk"
+          echo "066f17719c854ea276077842183c2af25cf3f84884959de322b3aea8d1629898  $RUNNER_TEMP/electro-private-baseline.apk" | sha256sum --check --status
+          bash scripts/boot_ci_emulator.sh
+          device_list=$("$ANDROID_HOME/platform-tools/adb" devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2=="device" {print $1}')
+          [[ "$device_list" =~ ^emulator-[0-9]+$ ]]
+          echo "PRIVATE_EMULATOR=$device_list" >> "$GITHUB_ENV"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" -s "$device_list" shell cmd connectivity airplane-mode enable
+          "$adb" -s "$device_list" shell svc wifi disable
+          "$adb" -s "$device_list" shell svc data disable
+          for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+            "$adb" -s "$device_list" shell settings put global "$setting" 0
+          done
+      - name: Sign and verify without uploading
+        env:
+          ELECTROKIT_KEYSTORE_BASE64: ${{ secrets.ELECTROKIT_KEYSTORE_BASE64 }}
+          ELECTROKIT_STORE_PASSWORD: ${{ secrets.ELECTROKIT_STORE_PASSWORD }}
+          ELECTROKIT_KEY_ALIAS: ${{ secrets.ELECTROKIT_KEY_ALIAS }}
+          ELECTROKIT_KEY_PASSWORD: ${{ secrets.ELECTROKIT_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          temp_dir=$(mktemp -d "$RUNNER_TEMP/electro-private-sign.XXXXXX")
+          trap 'rm -rf -- "$temp_dir"' EXIT
+          : "${ELECTROKIT_KEYSTORE_BASE64:?}" "${ELECTROKIT_KEY_ALIAS:?}" "${ELECTROKIT_STORE_PASSWORD:?}" "${ELECTROKIT_KEY_PASSWORD:?}"
+          printf '%s' "$ELECTROKIT_KEYSTORE_BASE64" | base64 -d > "$temp_dir/key"
+          unset ELECTROKIT_KEYSTORE_BASE64
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/electro-private-unsigned.apk" "$temp_dir/aligned.apk"
+          if ! "$tools/apksigner" sign --ks "$temp_dir/key" --ks-key-alias "$ELECTROKIT_KEY_ALIAS" \
+            --ks-pass env:ELECTROKIT_STORE_PASSWORD --key-pass env:ELECTROKIT_KEY_PASSWORD \
+            --out "$RUNNER_TEMP/electro-private-candidate.apk" "$temp_dir/aligned.apk" > "$temp_dir/sign.log" 2>&1; then
+            echo 'Signing failed in the protected environment.' >&2
+            exit 1
+          fi
+      - name: Verify original signer, in-place install and saved theme
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          baseline="$RUNNER_TEMP/electro-private-baseline.apk"
+          candidate="$RUNNER_TEMP/electro-private-candidate.apk"
+          python3 scripts/verify_signed_upgrade.py --baseline "$baseline" --candidate "$candidate" \
+            --build-tools "$ANDROID_HOME/build-tools/36.0.0" --expected-version-name 4.7.1 --expected-version-code 37
+          python3 scripts/check_private_upgrade_theme.py "$PRIVATE_EMULATOR" "$baseline" "$candidate" 37
+      - name: Remove private APKs
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/electro-private-{unsigned,baseline,candidate}.apk "$RUNNER_TEMP"/electro-private-candidate.apk.idsig
