@@ -150,15 +150,16 @@ fun MainScreen(
     settings: () -> Unit,
     onCheckUpdates: () -> Unit = {},
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(5) }
+    var circuitPage by rememberSaveable { mutableStateOf<CircuitSection?>(null) }
     var query by rememberSaveable(tab) { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("Calculators") }
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
     var hub by rememberSaveable { mutableStateOf(true) }
     var menu by remember { mutableStateOf(false) }
     BackHandler(enabled = detail != null) { detail = null }
-    BackHandler(enabled = detail == null && tab != 0) {
-        tab = 0
+    BackHandler(enabled = detail == null && tab != 5) {
+        tab = 5
         query = ""
     }
     BackHandler(enabled = detail == null && tab == 1 && !hub) {
@@ -195,7 +196,13 @@ fun MainScreen(
         detail = "component:${asset.id}"
     }
     val publicComponents = components
-    val names = listOf("Home", "Tools", "Learn", "Favorites", "Profile")
+    val destinations = listOf(
+        5 to stringResource(R.string.app_name),
+        1 to stringResource(R.string.electro_tab),
+        2 to "Learn",
+        3 to "Favorites",
+        4 to "Profile",
+    )
     val component = components.firstOrNull { detail == "component:${it.id}" }
     val lesson = learningPages.firstOrNull { detail == "learn:${it.id}" }
     val utility = WorkbenchTools.all.firstOrNull { detail == "utility:${it.id}" }
@@ -238,14 +245,6 @@ fun MainScreen(
                                 settings()
                             },
                         )
-                        val onlineContext = androidx.compose.ui.platform.LocalContext.current
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.circuitscope_website)) },
-                            onClick = {
-                                menu = false
-                                CircuitScopeOnline.open(onlineContext, CircuitScopeOnline.Page.HOME)
-                            },
-                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.about_electro)) },
                             onClick = {
@@ -255,7 +254,7 @@ fun MainScreen(
                         )
                     }
                 }
-                if (tab != 4 && !(tab == 1 && category == "Data" && !hub))
+                if (tab != 4 && tab != 5 && !(tab == 1 && category == "Data" && !hub))
                     Search(query, { query = it }, shape = RoundedCornerShape(28.dp))
             }
         },
@@ -267,15 +266,17 @@ fun MainScreen(
                     ),
                 windowInsets = WindowInsets(0, 0, 0, 0),
             ) {
-                names.forEachIndexed { i, name ->
+                destinations.forEach { (i, name) ->
+                    val selected = tab == i || (i == 1 && tab == 0)
                     Column(
                         Modifier.weight(1f)
                             .fillMaxHeight()
                             .selectable(
-                                selected = tab == i,
+                                selected = selected,
                                 role = Role.Tab,
                                 onClick = {
                                     tab = i
+                                    if (i == 5) circuitPage = null
                                     query = ""
                                     if (i == 1) {
                                         category = "Calculators"
@@ -291,7 +292,7 @@ fun MainScreen(
                         Box(
                             Modifier.clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (tab == i) MaterialTheme.colorScheme.primaryContainer
+                                    if (selected) MaterialTheme.colorScheme.primaryContainer
                                     else Color.Transparent
                                 )
                                 .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -305,7 +306,7 @@ fun MainScreen(
                             else
                                 Icon(
                                     when (i) {
-                                        0 -> Icons.Default.Home
+                                        5 -> Icons.Default.Home
                                         1 -> Icons.Default.Build
                                         3 -> Icons.Default.Star
                                         else -> Icons.Default.Person
@@ -330,6 +331,19 @@ fun MainScreen(
     ) { padding ->
         val body = Modifier.padding(padding).fillMaxSize()
         when (tab) {
+            5 -> {
+                val page = circuitPage
+                if (page == null) {
+                    CircuitScopeHome(
+                        modifier = body,
+                        onOpen = { circuitPage = it },
+                        onElectro = { tab = 1; hub = true; category = "Calculators" },
+                        onLearn = { tab = 2; category = "Lessons" },
+                    )
+                } else {
+                    CircuitScopeEmbeddedPage(page, { circuitPage = null }, body)
+                }
+            }
             0 ->
                 LazyColumn(
                     body,
@@ -491,15 +505,20 @@ fun MainScreen(
                     }
                 }
             1 ->
-                if (hub && query.isBlank())
-                    ToolsHub(publicComponents, body) { target ->
-                        if (target == "Converters") detail = "unit-converter"
-                        else {
-                            category = target
-                            hub = false
+                if (hub && query.isBlank()) {
+                    Column(body) {
+                        TextButton({ tab = 0 }, Modifier.padding(horizontal = 16.dp)) {
+                            Text(stringResource(R.string.electro_overview))
+                        }
+                        ToolsHub(publicComponents, Modifier.weight(1f).fillMaxWidth()) { target ->
+                            if (target == "Converters") detail = "unit-converter"
+                            else {
+                                category = target
+                                hub = false
+                            }
                         }
                     }
-                else if (hub && query.isNotBlank()) {
+                } else if (hub && query.isNotBlank()) {
                     LazyColumn(
                         body,
                         contentPadding = PaddingValues(16.dp),

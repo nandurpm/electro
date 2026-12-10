@@ -31,8 +31,8 @@ class AndroidUiRegressionTests {
      *   while enabled.
      */
     private fun ready() {
-        ui.waitUntil(30_000) { ui.onAllNodesWithText("Tools").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Tools").performClick()
+        ui.waitUntil(30_000) { ui.onAllNodesWithText("Electro").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Electro").performClick()
     }
 
     /**
@@ -318,7 +318,7 @@ class AndroidUiRegressionTests {
         kotlinx.coroutines.runBlocking { repository.loadAssets() }
         var opened = 0
         for (tab in listOf("CALCULATORS", "PIN-OUTS", "RESOURCES")) {
-            ui.onNodeWithText("Tools").performClick()
+            ui.onNodeWithText("Electro").performClick()
             ui.onNodeWithText(
                     mapOf(
                             "CALCULATORS" to "Electrical Calculators",

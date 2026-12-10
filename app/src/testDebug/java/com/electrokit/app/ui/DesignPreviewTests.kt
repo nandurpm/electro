@@ -32,9 +32,9 @@ class DesignPreviewTests {
      */
     private fun ready() {
         ui.waitUntil(30000) {
-            ui.onAllNodesWithText("Tools").fetchSemanticsNodes().isNotEmpty()
+            ui.onAllNodesWithText("Electro").fetchSemanticsNodes().isNotEmpty()
         }
-        ui.onNodeWithText("Tools").performClick()
+        ui.onNodeWithText("Electro").performClick()
     }
 
     /**
@@ -98,11 +98,11 @@ class DesignPreviewTests {
     fun homePreview() {
         ready()
         theme(false)
-        ui.onNodeWithText("Home").performClick()
+        ui.onNode(hasText("CircuitScope") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         save("home")
-        ui.onNodeWithText("Tools").performClick()
+        ui.onNodeWithText("Electro").performClick()
         save("tools")
-        ui.onNodeWithText("Home").performClick()
+        ui.onNode(hasText("CircuitScope") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         theme(true)
         save("light")
         ui.onNodeWithText("Profile").performClick()
@@ -167,8 +167,9 @@ class DesignPreviewTests {
     fun animatedHomePreview() {
         ready()
         theme(false)
+        ui.onNodeWithText("Electro").performClick()
+        ui.onNodeWithText("Electro overview").performClick()
         ui.mainClock.autoAdvance = false
-        ui.onNodeWithText("Home").performClick()
         for (frame in 0 until 64) save("home-motion-%02d".format(frame), 125)
         ui.mainClock.autoAdvance = true
     }
