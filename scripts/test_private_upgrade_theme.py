@@ -75,11 +75,16 @@ class PrivateUpgradeTests(unittest.TestCase):
              patch.object(upgrade, "identity", return_value=[]), \
              patch.object(upgrade, "offline"), \
              patch.object(upgrade, "install", return_value="7") as install:
-            upgrade.check("emulator-5554", "base.apk", "new.apk", 37)
+            upgrade.check("emulator-5554", "base.apk", "new.apk", 38)
         screen.tap.assert_called_once_with("Dark")
         self.assertEqual([call.args for call in screen.appearance.call_args_list],
-                         [("ELECTRO",), ("ELECTRO",), ("CircuitScope",)])
-        self.assertEqual(install.call_args_list[-1].args, ("emulator-5554", "new.apk", 37, "7"))
+                         [(("CircuitScope", "Home", "Tools"), "public 4.7.1 home"),
+                          (("CircuitScope", "Home", "Tools"), "public 4.7.1 home"),
+                          (("CircuitScope", "Electro", "Learn electronics with CircuitScope"),
+                           "integrated CircuitScope home")])
+        self.assertEqual([call.args for call in install.call_args_list],
+                         [("emulator-5554", "base.apk", 37),
+                          ("emulator-5554", "new.apk", 38, "7")])
 
 
 if __name__ == "__main__":
