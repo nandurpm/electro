@@ -26,16 +26,31 @@ def run(serial, *args):
 
 
 def offline(serial):
-    states = (
-        ("airplane_mode_on", b"1"),
-        ("wifi_on", b"0"),
-        ("mobile_data", b"0"),
-    )
-    if any(run(serial, "shell", "settings", "get", "global", key).strip() != expected
-           for key, expected in states):
-        raise CheckError("Emulator network settings are not offline")
-    if run(serial, "shell", "ip route show default; ip -6 route show default").strip():
-        raise CheckError("Emulator still has a default network route")
+    if not re.fullmatch(r"emulator-\d+", serial):
+        raise CheckError("Use a disposable local emulator, never a physical device")
+    if run(serial, "shell", "cmd", "connectivity", "airplane-mode").strip() != b"enabled":
+        raise CheckError("Emulator network: airplane mode is not confirmed")
+    wifi = run(serial, "shell", "cmd", "wifi", "status").splitlines()
+    if not wifi or wifi[0].strip() != b"Wifi is disabled":
+        raise CheckError("Emulator network: Wi-Fi disabled state is not confirmed")
+    # Android can install routes outside the main table. The legacy mobile_data
+    # setting is not proof of connectivity or radio state on every system image.
+    for family in ("-4", "-6"):
+        routes = run(serial, "shell", "ip", family, "route", "show", "table", "all")
+        if re.search(rb"^\s*(?:unicast\s+)?default\b", routes, re.M):
+            raise CheckError(f"Emulator network: an IPv{family[1]} default route remains")
+
+
+def wait_offline(serial, seconds=20):
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            offline(serial)
+            return
+        except CheckError:
+            if time.monotonic() >= deadline:
+                raise
+        time.sleep(1)
 
 
 def identity(serial):
