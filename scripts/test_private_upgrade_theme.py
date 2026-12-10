@@ -31,6 +31,37 @@ class PrivateUpgradeTests(unittest.TestCase):
                 upgrade.install("emulator-5554", "base.apk", 36)
         self.assertFalse(any(call.args[1] == "install" for call in run.call_args_list))
 
+    def test_confirmed_offline_does_not_read_legacy_mobile_data_setting(self):
+        with patch.object(upgrade, "run", side_effect=[b"enabled\r\n", b"Wifi is disabled\n", b"", b""]) as run:
+            upgrade.offline("emulator-5554")
+        self.assertEqual([call.args[3] for call in run.call_args_list[2:]], ["-4", "-6"])
+        self.assertTrue(all("settings" not in call.args for call in run.call_args_list))
+
+    def test_missing_wifi_state_and_live_default_routes_fail_closed(self):
+        for readings, failure in [
+            ([b"enabled", b""], "Wi-Fi"),
+            ([b"enabled", b"Wifi is enabled"], "Wi-Fi"),
+            ([b"enabled", b"Wifi is disabled", b"default via 10.0.2.2 dev eth0", b""], "IPv4"),
+            ([b"enabled", b"Wifi is disabled", b"", b"default via fe80::1 dev eth0"], "IPv6"),
+        ]:
+            with self.subTest(failure=failure), patch.object(upgrade, "run", side_effect=readings):
+                with self.assertRaisesRegex(upgrade.CheckError, failure):
+                    upgrade.offline("emulator-5554")
+
+    def test_wait_checks_until_network_has_settled(self):
+        with patch.object(upgrade, "offline", side_effect=[upgrade.CheckError("still settling"), None]) as offline, \
+             patch.object(upgrade.time, "sleep") as sleep:
+            upgrade.wait_offline("emulator-5554")
+        self.assertEqual(offline.call_count, 2)
+        sleep.assert_called_once_with(1)
+
+    def test_wait_does_not_proceed_if_network_never_settles(self):
+        with patch.object(upgrade, "offline", side_effect=upgrade.CheckError("still online")), \
+             patch.object(upgrade.time, "sleep") as sleep:
+            with self.assertRaisesRegex(upgrade.CheckError, "still online"):
+                upgrade.wait_offline("emulator-5554", seconds=0)
+        sleep.assert_not_called()
+
     def test_replacement_rejects_changed_uid(self):
         with patch.object(upgrade, "offline"), patch.object(upgrade, "run", return_value=b"Success\n") as run, patch.object(upgrade, "identity", return_value=["8"]):
             with self.assertRaisesRegex(upgrade.CheckError, "UID"):
