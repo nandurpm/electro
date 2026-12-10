@@ -24,21 +24,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.electrokit.app.R
 import com.electrokit.app.update.UpdateNotifications
 
-/** Only fixed HTTPS destinations; the offline tools never load Web content. */
-internal object CircuitScopeOnline {
-    /** @property path Fixed path on the official HTTPS host. */
-    internal enum class Page(val path: String) { HOME("/"), LAB("/electro/"), ASK("/ask/") }
-
-    internal fun open(context: Context, page: Page) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://circuitscope.pages.dev" + page.path)))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.circuitscope_browser_unavailable, Toast.LENGTH_SHORT).show()
-        }
-    }
-}
-
 /** The user can decline OS or app-level alerts without losing offline functionality. */
 @Composable
 internal fun ReleaseNotificationControls(automaticChecks: Boolean) {

@@ -65,7 +65,7 @@ for configuration in compact large-font; do
 import sys, xml.etree.ElementTree as ET
 nodes = ET.parse(sys.argv[1]).getroot().iter('node')
 labels = {n.get('text', '') for n in nodes if n.get('package') == 'com.electrokit.app'}
-sys.exit(0 if {'CircuitScope', 'Tools', 'Home'} <= labels else 1)
+sys.exit(0 if {'CircuitScope', 'Electro', 'Learn electronics with CircuitScope'} <= labels else 1)
 PY
     then ready=true; break; fi
     sleep 1

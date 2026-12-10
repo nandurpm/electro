@@ -1,0 +1,22 @@
+<resources>
+    <string name="electro_tab">Electro</string>
+    <string name="electro_overview">Electro overview</string>
+    <string name="circuit_home_title">Learn electronics with CircuitScope</string>
+    <string name="circuit_home_intro">Read component guides, run simulations and get answers without leaving the app.</string>
+    <string name="circuit_components_title">Component library</string>
+    <string name="circuit_components_intro">Explore parts, specifications and applications.</string>
+    <string name="circuit_lab_title">ElectroLab simulations</string>
+    <string name="circuit_lab_intro">Try interactive circuits and engineering lessons from the CircuitScope site.</string>
+    <string name="circuit_ask_title">Ask CircuitScope</string>
+    <string name="circuit_ask_intro">Ask an electronics question or find related guides.</string>
+    <string name="circuit_site_title">Explore CircuitScope</string>
+    <string name="circuit_site_intro">Open the CircuitScope website and browse it inside the app.</string>
+    <string name="circuit_online_section">Online in the app</string>
+    <string name="circuit_offline_section">Available offline</string>
+    <string name="circuit_offline_tools">Open Electro tools</string>
+    <string name="circuit_offline_tools_intro">Calculators, converters, pin-outs and engineering references.</string>
+    <string name="circuit_offline_lessons">Read offline lessons</string>
+    <string name="circuit_offline_lessons_intro">Explore bilingual electronics lessons and the bundled component library.</string>
+    <string name="circuit_back_home">CircuitScope home</string>
+    <string name="circuit_offline_message">This online page could not load. Check your connection and retry. Electro tools and bundled lessons are still available offline.</string>
+</resources>
