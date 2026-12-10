@@ -55,6 +55,12 @@ jobs:
           python scripts/validate_assets.py
           python scripts/validate_library.py
           python scripts/check_contrast.py
+      - name: Prefetch checksum-pinned Robolectric API 34 and 35 runtimes
+        run: |
+          set -euo pipefail
+          destination="$RUNNER_TEMP/electro-robolectric-sdk"
+          bash scripts/prefetch_robolectric_runtime.sh "$destination"
+          printf 'ELECTRO_ROBOLECTRIC_SDK_DIR=%s\n' "$destination" >> "$GITHUB_ENV"
       - name: Test debug and release variants
         run: |
           set -euo pipefail

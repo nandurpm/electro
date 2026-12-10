@@ -85,9 +85,9 @@ verify_baseline_ui() {
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-from verify_upgrade_ui_fixture import FixtureError, verify_stage
+from verify_upgrade_ui_fixture import BASELINE_HOME, FixtureError, verify_stage
 try:
-    verify_stage(Path(sys.argv[2]), "ELECTRO", "baseline")
+    verify_stage(Path(sys.argv[2]), BASELINE_HOME, "baseline")
 except FixtureError as exc:
     sys.exit(f"Baseline fixture failed: {exc}")
 PY
@@ -95,7 +95,7 @@ PY
 
 install_release "$baseline"
 before=$(package_entry)
-[[ "$before" =~ ^package:com\.electrokit\.app[[:space:]]+uid:[0-9]+$ && "$(installed_code)" == 36 ]] ||
+[[ "$before" =~ ^package:com\.electrokit\.app[[:space:]]+uid:[0-9]+$ && "$(installed_code)" == 37 ]] ||
   fail 'installed baseline identity or version is wrong'
 launch_cold
 pause 'Seed the demo fixture: system Dark, app Light, favorite Ohm’s Law, and save 17 V / 2000 Ω (8.5 mA / 144.5 mW). Return to Home.'
