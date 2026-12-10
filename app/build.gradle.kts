@@ -79,6 +79,13 @@ android {
                 "robolectric.dependency.repo.url",
                 "https://repo.maven.apache.org/maven2",
             )
+            // CI verifies these Android framework JARs before the test JVM starts.
+            if (test.name.contains("Debug", ignoreCase = true)) {
+                providers.environmentVariable("ELECTRO_ROBOLECTRIC_SDK_DIR").orNull?.let { folder ->
+                    test.systemProperty("robolectric.dependency.dir", folder)
+                    test.systemProperty("robolectric.offline", "true")
+                }
+            }
         }
     }
     // Exclude duplicate dependency licence metadata from the package; credits retain attribution.

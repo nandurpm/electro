@@ -46,8 +46,8 @@ jobs:
           p = Path('app/build.gradle.kts')
           s = p.read_text()
           for pattern, replacement in [
-              (r'^([ \t]*versionCode[ \t]*=[ \t]*)36[ \t]*$', r'\g<1>37'),
-              (r'^([ \t]*versionName[ \t]*=[ \t]*)"4\.7\.0"[ \t]*$', r'\g<1>"4.7.1"'),
+              (r'^([ \t]*versionCode[ \t]*=[ \t]*)37[ \t]*$', r'\g<1>38'),
+              (r'^([ \t]*versionName[ \t]*=[ \t]*)"4\.7\.1"[ \t]*$', r'\g<1>"4.7.2"'),
           ]:
               s, count = re.subn(pattern, replacement, s, flags=re.M)
               if count != 1:
@@ -61,8 +61,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          curl -fsSL --max-time 120 'https://github.com/nandurpm/electro/releases/download/v4.7.0/ELECTRO-4.7.0.apk' -o "$RUNNER_TEMP/electro-private-baseline.apk"
-          echo "066f17719c854ea276077842183c2af25cf3f84884959de322b3aea8d1629898  $RUNNER_TEMP/electro-private-baseline.apk" | sha256sum --check --status
+          curl -fsSL --max-time 120 'https://github.com/nandurpm/electro/releases/download/v4.7.1/ELECTRO-4.7.1.apk' -o "$RUNNER_TEMP/electro-private-baseline.apk"
+          echo "6e9bc50632651a594d3fa61be96f7d4e6a2514b4ca77b8774d40de76e30d8caa  $RUNNER_TEMP/electro-private-baseline.apk" | sha256sum --check --status
           bash scripts/boot_ci_emulator.sh
           device_list=$("$ANDROID_HOME/platform-tools/adb" devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2=="device" {print $1}')
           [[ "$device_list" =~ ^emulator-[0-9]+$ ]]
@@ -104,8 +104,8 @@ jobs:
           baseline="$RUNNER_TEMP/electro-private-baseline.apk"
           candidate="$RUNNER_TEMP/electro-private-candidate.apk"
           python3 scripts/verify_signed_upgrade.py --baseline "$baseline" --candidate "$candidate" \
-            --build-tools "$ANDROID_HOME/build-tools/36.0.0" --expected-version-name 4.7.1 --expected-version-code 37
-          python3 scripts/check_private_upgrade_theme.py "$PRIVATE_EMULATOR" "$baseline" "$candidate" 37
+            --build-tools "$ANDROID_HOME/build-tools/36.0.0" --expected-version-name 4.7.2 --expected-version-code 38
+          python3 scripts/check_private_upgrade_theme.py "$PRIVATE_EMULATOR" "$baseline" "$candidate" 38
       - name: Remove private APKs
         if: always()
         run: rm -f "$RUNNER_TEMP"/electro-private-{unsigned,baseline,candidate}.apk "$RUNNER_TEMP"/electro-private-candidate.apk.idsig

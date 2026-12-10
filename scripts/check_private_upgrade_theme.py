@@ -7,7 +7,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from verify_upgrade_ui_fixture import PACKAGE, app_nodes, exact, text
+from verify_signed_upgrade import BASELINE_CODE
+from verify_upgrade_ui_fixture import BASELINE_HOME, INTEGRATED_HOME, PACKAGE, app_nodes, exact, text
 
 ACTIVITY = f"{PACKAGE}/.MainActivity"
 
@@ -127,9 +128,9 @@ class Screen:
         x, y = points.pop()
         run(self.serial, "shell", "input", "tap", str(x), str(y))
 
-    def appearance(self, brand):
+    def appearance(self, labels, stage):
         restart(self.serial)
-        self.wait(lambda ns: all(exact(ns, x) for x in (brand, "Home", "Tools")), brand)
+        self.wait(lambda ns: all(exact(ns, x) for x in labels), stage)
         self.tap("Profile")
         self.tap("Appearance")
         self.wait(lambda ns: all(exact(ns, x) for x in ("Dark", "Light")), "Appearance choices")
@@ -143,14 +144,14 @@ def check(serial, baseline, candidate, code):
     with tempfile.TemporaryDirectory(prefix="electro-theme-") as directory:
         screen = Screen(serial, Path(directory) / "window.xml")
         try:
-            uid = install(serial, baseline, 36)
-            screen.appearance("ELECTRO")
+            uid = install(serial, baseline, BASELINE_CODE)
+            screen.appearance(BASELINE_HOME, "public 4.7.1 home")
             screen.tap("Dark")
             screen.wait(lambda ns: selected(ns, "Dark"), "Dark selected on baseline")
-            screen.appearance("ELECTRO")
+            screen.appearance(BASELINE_HOME, "public 4.7.1 home")
             screen.wait(lambda ns: selected(ns, "Dark"), "Dark retained after baseline restart")
             install(serial, candidate, code, uid)
-            screen.appearance("CircuitScope")
+            screen.appearance(INTEGRATED_HOME, "integrated CircuitScope home")
             # No setting changes or data restore after replacement.
             screen.wait(lambda ns: selected(ns, "Dark"), "Dark retained after signed upgrade")
             offline(serial)

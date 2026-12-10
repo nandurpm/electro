@@ -94,6 +94,12 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/electro-python"
           "$RUNNER_TEMP/electro-python/bin/pip" install -r scripts/requirements-dev.txt
+      - name: Prefetch checksum-pinned Robolectric API 34 and 35 runtimes
+        run: |
+          set -euo pipefail
+          destination="$RUNNER_TEMP/electro-robolectric-sdk"
+          bash scripts/prefetch_robolectric_runtime.sh "$destination"
+          printf 'ELECTRO_ROBOLECTRIC_SDK_DIR=%s\n' "$destination" >> "$GITHUB_ENV"
       - name: Build with existing release key
         env:
           ELECTROKIT_KEYSTORE_BASE64: ${{ secrets.ELECTROKIT_KEYSTORE_BASE64 }}

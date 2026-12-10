@@ -196,6 +196,8 @@ class WorkbenchUiTests {
     @Test
     fun dashboardAndToolsSearchFindReferencesAndUtilities() {
         ready()
+        ui.onNodeWithText("Electro").performClick()
+        ui.onNodeWithText("Electro overview").performClick()
         ui.onNode(hasSetTextAction() and hasText("Search")).performTextReplacement("USB port")
         ui.onNode(hasText("USB port") and !hasSetTextAction()).assertExists()
         ui.onNodeWithText("Electro").performClick()
@@ -214,6 +216,8 @@ class WorkbenchUiTests {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
         ui.activityRule.scenario.recreate()
         ready()
+        ui.onNodeWithText("Electro").performClick()
+        ui.onNodeWithText("Electro overview").performClick()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Converters"))
         ui.onNodeWithText("Converters").performClick()
         ui.onNode(hasSetTextAction() and hasText("Value")).assertExists()

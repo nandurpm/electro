@@ -12,9 +12,9 @@ class VerifyUpgradeUiFixture(unittest.TestCase):
         fixture = tempfile.TemporaryDirectory()
         self.addCleanup(fixture.cleanup)
         self.root = Path(fixture.name)
-        for stage, brand in (("before", "ELECTRO"), ("after", "CircuitScope")):
+        for stage, labels in (("before", check.BASELINE_HOME), ("after", check.INTEGRATED_HOME)):
             (self.root / stage).mkdir()
-            self.write(stage, "home", brand, "Home", "Tools")
+            self.write(stage, "home", *labels)
             self.write(stage, "appearance", "Appearance", ("Light", {"selected": "true"}))
             self.write(stage, "favorites", "Your favorites", "Ohm’s Law")
             self.write(stage, "history", "Saved calculations", "Ohm’s Law\n17 V\n2 kΩ\n8.5 mA\n144.5 mW")
@@ -32,7 +32,7 @@ class VerifyUpgradeUiFixture(unittest.TestCase):
         check.verify(self.root)
 
     def test_wrong_brand(self):
-        self.write("after", "home", "ELECTRO", "Home", "Tools")
+        self.write("after", "home", *check.BASELINE_HOME)
         with self.assertRaisesRegex(check.FixtureError, "upgrade: brand"):
             check.verify(self.root)
 
@@ -63,7 +63,7 @@ class VerifyUpgradeUiFixture(unittest.TestCase):
             check.verify(self.root)
 
     def test_inactive_screen_or_third_party_nodes_not_evidence(self):
-        self.write("before", "home", ("ELECTRO", {"package": "example.overlay"}), "Home", "Tools")
+        self.write("before", "home", ("CircuitScope", {"package": "example.overlay"}), "Home", "Tools")
         with self.assertRaisesRegex(check.FixtureError, "baseline: brand"):
             check.verify(self.root)
 

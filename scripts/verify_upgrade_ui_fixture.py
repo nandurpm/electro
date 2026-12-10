@@ -10,6 +10,9 @@ from pathlib import Path
 
 PACKAGE = "com.electrokit.app"
 OHMS = "Ohm's Law"
+# Exact readiness markers observed by the public baseline and current CI smoke checks.
+BASELINE_HOME = ("CircuitScope", "Home", "Tools")
+INTEGRATED_HOME = ("CircuitScope", "Electro", "Learn electronics with CircuitScope")
 MAX_SNAPSHOT = 512 * 1024
 RESULT_CURRENT = re.compile(r"(?<![\d.])8\.5\s*mA(?!\w)")
 RESULT_POWER = re.compile(r"(?<![\d.])144\.5\s*mW(?!\w)")
@@ -79,11 +82,11 @@ def known_result(value: str) -> bool:
     return bool(RESULT_CURRENT.search(value) and RESULT_POWER.search(value))
 
 
-def verify_stage(folder: Path, brand: str, prefix: str) -> None:
+def verify_stage(folder: Path, home_labels: tuple[str, ...], prefix: str) -> None:
     """Verify one set of cold-start UI assertions for the same synthetic data."""
     home = app_nodes(folder / "home.xml")
-    require(all(exact(home, label) for label in (brand, "Home", "Tools")),
-            prefix, "brand and offline Home/Tools not found")
+    require(all(exact(home, label) for label in home_labels),
+            prefix, "brand and expected offline home not found")
 
     appearance = app_nodes(folder / "appearance.xml")
     require(exact(appearance, "Appearance") and light_chosen(appearance),
@@ -109,8 +112,8 @@ def verify_stage(folder: Path, brand: str, prefix: str) -> None:
 
 def verify(root: Path) -> None:
     """Check baseline cold start and replacement cold start against one fixture."""
-    verify_stage(root / "before", "ELECTRO", "baseline")
-    verify_stage(root / "after", "CircuitScope", "upgrade")
+    verify_stage(root / "before", BASELINE_HOME, "baseline")
+    verify_stage(root / "after", INTEGRATED_HOME, "upgrade")
 
 
 def main() -> int:
