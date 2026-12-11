@@ -22,11 +22,15 @@ def run(serial, *args):
         ["adb", "-s", serial, *args], capture_output=True, timeout=120
     )
     if result.returncode:
+        if args[0] == "install":
+            detail = install_status(result.stdout + b"\n" + result.stderr)
+            raise CheckError(f"ADB install exited {result.returncode}: {detail}")
         if args[:2] == ("shell", "ip"):
             diagnostic = " ".join(result.stderr.decode(errors="replace").split())[:240]
             raise CheckError(f"Emulator ip {' '.join(args[2:])} failed ({result.returncode}): {diagnostic!r}")
         raise CheckError(f"ADB step failed: {args[0]}")
-    return result.stdout
+    # Some adb builds print package-manager status to stderr even on exit 0.
+    return result.stdout + b"\n" + result.stderr if args[0] == "install" else result.stdout
 
 
 def default_routes(routes):
@@ -127,12 +131,31 @@ def identity(serial):
     return re.findall(rf"^package:{re.escape(PACKAGE)}[ \t]+uid:(\d+)\s*$", output, re.M)
 
 
+def install_status(output):
+    """Report only known installer codes, never raw output or local paths."""
+    code = re.search(rb"\b(INSTALL_(?:(?:FAILED|PARSE_FAILED)_[A-Z0-9_]+)|INSTALL_CANCELED_BY_USER)\b", output)
+    if code:
+        return code[1].decode("ascii")
+    if re.search(rb"(?im)^\s*(?:adb:\s*)?(?:error:|failed\b|failure\s*\[)", output):
+        return "installer reported an error"
+    if sum(line.strip() == b"Success" for line in output.splitlines()) == 1:
+        return "Success"
+    return "missing unambiguous Success line"
+
+
 def install(serial, apk, code, expected_uid=None):
     offline(serial)
+    phase = "in-place replacement" if expected_uid is not None else "initial baseline install"
     arguments = ["-r"] if expected_uid is not None else []
-    output = run(serial, "install", *arguments, apk)
-    if output.splitlines()[-1:] != [b"Success"]:
-        raise CheckError("APK install did not report Success")
+    # Push directly over ADB rather than relying on streamed package install.
+    try:
+        output = run(serial, "install", "--no-streaming", *arguments, apk)
+    except CheckError as exc:
+        raise CheckError(f"{phase}: {exc}") from None
+    status = install_status(output)
+    if status != "Success":
+        raise CheckError(f"{phase}: {status}")
+    print(f"OK: {phase} reported Success (expected versionCode {code}).", flush=True)
     uids = identity(serial)
     if len(uids) != 1 or (expected_uid is not None and uids[0] != expected_uid):
         raise CheckError("Wrong package or app UID after installation")
@@ -202,7 +225,9 @@ class Screen:
         self.wait(lambda ns: all(exact(ns, x) for x in ("Dark", "Light")), "Appearance choices")
 
 
-def check(serial, baseline, candidate, code):
+def check(serial, baseline, candidate, code, *, rehearsal=False):
+    if rehearsal and (baseline != candidate or code != BASELINE_CODE):
+        raise CheckError("Rehearsal must replace the unchanged public baseline only")
     if not re.fullmatch(r"emulator-\d+", serial):
         raise CheckError("Use a disposable local emulator, never a physical device")
     if run(serial, "shell", "getprop", "ro.kernel.qemu").strip() != b"1" or identity(serial):
@@ -217,13 +242,19 @@ def check(serial, baseline, candidate, code):
             screen.appearance(BASELINE_HOME, "public 4.7.1 home")
             screen.wait(lambda ns: selected(ns, "Dark"), "Dark retained after baseline restart")
             install(serial, candidate, code, uid)
-            screen.appearance(INTEGRATED_HOME, "integrated CircuitScope home")
+            if rehearsal:
+                screen.appearance(BASELINE_HOME, "rehearsal baseline home")
+            else:
+                screen.appearance(INTEGRATED_HOME, "integrated CircuitScope home")
             # No setting changes or data restore after replacement.
             screen.wait(lambda ns: selected(ns, "Dark"), "Dark retained after signed upgrade")
             offline(serial)
         finally:
             run(serial, "shell", "rm", "-f", screen.remote)
-    print("PASS: same-UID signed upgrade, offline startup and saved Dark theme.")
+    if rehearsal:
+        print("PASS: same-UID public baseline reinstall, offline startup and saved Dark theme.")
+    else:
+        print("PASS: same-UID signed upgrade, offline startup and saved Dark theme.")
 
 
 if __name__ == "__main__":

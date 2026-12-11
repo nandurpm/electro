@@ -148,6 +148,27 @@ jobs:
           bash scripts/build_private_upgrade_candidate.sh "$candidate"
           test -s "$candidate"
           git diff --exit-code -- app/build.gradle.kts
+      - name: Rehearse public APK install and replacement on isolated Android 15
+        if: steps.baseline.outputs.eligible == 'true'
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          baseline="$RUNNER_TEMP/electro-rehearsal-baseline.apk"
+          trap 'rm -f "$baseline"' EXIT
+          curl -fsSL --max-time 120 'https://github.com/nandurpm/electro/releases/download/v4.7.1/ELECTRO-4.7.1.apk' -o "$baseline"
+          echo "6e9bc50632651a594d3fa61be96f7d4e6a2514b4ca77b8774d40de76e30d8caa  $baseline" | sha256sum --check --status
+          bash scripts/boot_ci_emulator.sh
+          device_list=$(adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2=="device" {print $1}')
+          [[ "$device_list" =~ ^emulator-[0-9]+$ ]]
+          PYTHONPATH=scripts python3 - "$device_list" "$baseline" <<'PY'
+          import sys
+          from check_private_upgrade_theme import check, isolate_disposable
+          from verify_signed_upgrade import BASELINE_CODE
+          serial, baseline = sys.argv[1:]
+          isolate_disposable(serial)
+          check(serial, baseline, baseline, BASELINE_CODE, rehearsal=True)
+          PY
   webhook-tests:
     runs-on: ubuntu-24.04
     steps:
