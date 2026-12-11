@@ -19,4 +19,12 @@
     <string name="circuit_offline_lessons_intro">Explore bilingual electronics lessons and the bundled component library.</string>
     <string name="circuit_back_home">CircuitScope home</string>
     <string name="circuit_offline_message">This online page could not load. Check your connection and retry. Electro tools and bundled lessons are still available offline.</string>
+    <string name="circuit_external_title">External reference</string>
+    <string name="circuit_external_message">This link leaves CircuitScope. Review the full address before opening it in another app or copying it.</string>
+    <string name="circuit_external_open">Open externally</string>
+    <string name="circuit_external_copy">Copy link</string>
+    <string name="circuit_external_cancel">Cancel</string>
+    <string name="circuit_external_open_failed">Could not open this link. You can copy it instead.</string>
+    <string name="circuit_external_copy_failed">Could not copy this link.</string>
+    <string name="circuit_external_copied">Link copied</string>
 </resources>
