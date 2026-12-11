@@ -15,13 +15,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.electrokit.app.R
-import java.net.URI
 
 /**
  * First-party online sections exposed by the native CircuitScope home.
@@ -37,14 +37,6 @@ internal enum class CircuitSection(val path: String, val title: Int, val summary
 
     /** Absolute fixed HTTPS URL for the embedded initial document. */
     val url: String get() = "https://circuitscope.pages.dev$path"
-}
-
-/** Top-level navigation is limited to the one first-party HTTPS origin. */
-internal fun isCircuitScopeUrl(raw: String): Boolean {
-    val url = runCatching { URI(raw) }.getOrNull() ?: return false
-    return url.scheme.equals("https", ignoreCase = true) &&
-        url.host.equals("circuitscope.pages.dev", ignoreCase = true) &&
-        url.rawUserInfo == null && (url.port == -1 || url.port == 443)
 }
 
 @Composable
@@ -112,11 +104,28 @@ internal fun CircuitScopeEmbeddedPage(section: CircuitSection, close: () -> Unit
     var busy by remember(section) { mutableStateOf(true) }
     var unavailable by remember(section) { mutableStateOf(false) }
     var attempt by remember(section) { mutableIntStateOf(0) }
+    var pendingReference by remember(section, attempt) { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
     fun goBack() {
+        if (pendingReference != null) { pendingReference = null; return }
         val browser = view
         if (!unavailable && browser?.canGoBack() == true) browser.goBack() else close()
     }
+    fun isCurrentReference(reference: String): Boolean =
+        !unavailable && pendingReference == reference && view?.url?.let(::isCircuitScopeUrl) == true
     BackHandler { goBack() }
+    if (!unavailable) pendingReference?.let { reference ->
+        CircuitScopeReferenceDialog(
+            reference = reference,
+            onOpen = {
+                if (isCurrentReference(reference) && openCircuitScopeReference(context, reference)) pendingReference = null
+            },
+            onCopy = {
+                if (isCurrentReference(reference) && copyCircuitScopeReference(context, reference)) pendingReference = null
+            },
+            onCancel = { if (pendingReference == reference) pendingReference = null },
+        )
+    }
     Column(modifier) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween) {
@@ -138,7 +147,8 @@ internal fun CircuitScopeEmbeddedPage(section: CircuitSection, close: () -> Unit
                 factory = { context ->
                     WebView(context).apply {
                         // The first-party site needs JavaScript/local storage for simulations and Ask.
-                        // Do not add a JS bridge, intent handler or local file access.
+                        // No JS bridge, WebView intent dispatch or local file access.
+                        // External references are handed off only by explicit native dialog actions.
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.allowFileAccess = false
@@ -147,11 +157,11 @@ internal fun CircuitScopeEmbeddedPage(section: CircuitSection, close: () -> Unit
                         settings.setSupportMultipleWindows(false)
                         settings.setGeolocationEnabled(false)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
-                        webViewClient = object : WebViewClient() {
-                            override fun shouldOverrideUrlLoading(webView: WebView, request: WebResourceRequest): Boolean =
-                                !isCircuitScopeUrl(request.url.toString())
-                            override fun shouldOverrideUrlLoading(webView: WebView, url: String): Boolean =
-                                !isCircuitScopeUrl(url)
+                        webViewClient = object : CircuitScopeNavigationClient({ sourceView, reference ->
+                            if (view === sourceView && !unavailable && pendingReference == null) {
+                                pendingReference = reference
+                            }
+                        }) {
                             // Blocks non-first-party main-frame requests, including ordinary navigations
                             // that do not enter shouldOverrideUrlLoading (e.g. HTML form posts).
                             override fun shouldInterceptRequest(webView: WebView, request: WebResourceRequest): WebResourceResponse? =
@@ -159,6 +169,7 @@ internal fun CircuitScopeEmbeddedPage(section: CircuitSection, close: () -> Unit
                                     WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), null)
                                 else null
                             override fun onPageStarted(webView: WebView, url: String, favicon: Bitmap?) {
+                                pendingReference = null
                                 if (!isCircuitScopeUrl(url)) {
                                     webView.stopLoading()
                                     unavailable = true
@@ -178,7 +189,10 @@ internal fun CircuitScopeEmbeddedPage(section: CircuitSection, close: () -> Unit
                 },
                 onReset = null,
                 onRelease = { webView ->
-                    if (view === webView) view = null
+                    if (view === webView) {
+                        pendingReference = null
+                        view = null
+                    }
                     webView.stopLoading()
                     webView.webViewClient = WebViewClient()
                     webView.destroy()
