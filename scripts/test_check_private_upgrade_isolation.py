@@ -22,6 +22,8 @@ class IsolationTests(unittest.TestCase):
         if args == ("shell", "id", "-u"):
             return self.uid
         if args == ("shell", "ip", "link", "show"):
+            if self.uid != b"0":
+                raise theme.CheckError("Android 15 denied link enumeration to shell")
             return (
                 b"1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536\n"
                 b"    link/loopback 00:00:00:00:00:00\n"
@@ -32,7 +34,7 @@ class IsolationTests(unittest.TestCase):
         if args == ("shell", "ip", "link", "set", "dev", "eth0", "down"):
             if self.break_link:
                 raise theme.CheckError("guest rejected link operation")
-            self.link_up = False
+            self.link_up = self.keep_link
         if args == ("shell", "ip", "-4", "route", "show", "table", "all"):
             return b"default via 10.0.2.2 dev eth0 table 1024 linkdown\n" if self.route else b""
         if args == ("shell", "ip", "-4", "route", "flush", "table", "all", "exact", "default"):
@@ -46,7 +48,7 @@ class IsolationTests(unittest.TestCase):
     def setUp(self):
         self.uid = b"2000"
         self.link_up = self.route = True
-        self.break_link = self.keep_route = False
+        self.break_link = self.keep_route = self.keep_link = False
         self.log = []
         run = patch.object(theme, "run", side_effect=self.fake)
         self.addCleanup(run.stop)
@@ -58,7 +60,11 @@ class IsolationTests(unittest.TestCase):
         self.assertFalse(self.route)
         self.assertEqual(self.uid, b"2000")
         self.assertIn(("shell", "ip", "link", "set", "dev", "eth0", "down"), self.log)
-        self.assertLess(self.log.index(("unroot",)), len(self.log)-3)
+        unroot = self.log.index(("unroot",))
+        link_checks = [i for i, cmd in enumerate(self.log) if cmd == ("shell", "ip", "link", "show")]
+        self.assertEqual(len(link_checks), 2)
+        self.assertTrue(all(i < unroot for i in link_checks))
+        self.assertIn(("shell", "ip", "-6", "route", "show", "table", "all"), self.log[unroot:])
         self.assertEqual(self.log.count(("shell", "ip", "-4", "route", "show", "table", "all")), 2)
 
     def test_unchanged_route_still_blocks_future_signing(self):
@@ -66,6 +72,12 @@ class IsolationTests(unittest.TestCase):
         with patch.object(theme.time, "monotonic", side_effect=[0, 30]):
             with self.assertRaisesRegex(theme.CheckError, "IPv4 default route remains"):
                 theme.isolate_disposable(self.SERIAL)
+        self.assertEqual(self.uid, b"2000")
+
+    def test_interface_that_stays_up_stops_run_and_still_unroots(self):
+        self.keep_link = True
+        with self.assertRaisesRegex(theme.CheckError, "interface is still up"):
+            theme.isolate_disposable(self.SERIAL)
         self.assertEqual(self.uid, b"2000")
 
     def test_root_is_removed_even_when_link_shutdown_fails(self):

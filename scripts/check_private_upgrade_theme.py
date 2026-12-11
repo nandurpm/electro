@@ -80,14 +80,16 @@ def isolate_disposable(serial):
         for family in ("-4", "-6"):
             if default_routes(run(serial, "shell", "ip", family, "route", "show", "table", "all")):
                 run(serial, "shell", "ip", family, "route", "flush", "table", "all", "exact", "default")
+        # Android 15 denies RTM_GETLINK to the ordinary shell. Verify this
+        # while privileged, then independently prove no routes as shell below.
+        if active_links(serial):
+            raise CheckError("Emulator network: a non-loopback interface is still up")
     finally:
         run(serial, "unroot")
         run(serial, "wait-for-device")
     if run(serial, "shell", "id", "-u").strip() != b"2000":
         raise CheckError("Emulator network: ADB did not return to ordinary shell")
     wait_offline(serial)
-    if active_links(serial):
-        raise CheckError("Emulator network: a non-loopback interface is still up")
 
 
 def offline(serial):
