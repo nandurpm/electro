@@ -93,7 +93,7 @@ class PrivateUpgradeTests(unittest.TestCase):
         self.assertEqual([call.args for call in screen.appearance.call_args_list],
                          [(("CircuitScope", "Home", "Tools"), "public 4.7.1 home"),
                           (("CircuitScope", "Home", "Tools"), "public 4.7.1 home"),
-                          (("CircuitScope", "Electro", "Learn electronics with CircuitScope"),
+                          (("CircuitScope", "Home", "Electro", "Ask or search CircuitScope", "FEATURED CIRCUIT"),
                            "integrated CircuitScope home")])
         self.assertEqual([call.args for call in install.call_args_list],
                          [("emulator-5554", "base.apk", 37),

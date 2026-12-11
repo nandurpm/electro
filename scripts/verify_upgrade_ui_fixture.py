@@ -12,7 +12,7 @@ PACKAGE = "com.electrokit.app"
 OHMS = "Ohm's Law"
 # Exact readiness markers observed by the public baseline and current CI smoke checks.
 BASELINE_HOME = ("CircuitScope", "Home", "Tools")
-INTEGRATED_HOME = ("CircuitScope", "Electro", "Learn electronics with CircuitScope")
+INTEGRATED_HOME = ("CircuitScope", "Home", "Electro", "Ask or search CircuitScope", "FEATURED CIRCUIT")
 MAX_SNAPSHOT = 512 * 1024
 RESULT_CURRENT = re.compile(r"(?<![\d.])8\.5\s*mA(?!\w)")
 RESULT_POWER = re.compile(r"(?<![\d.])144\.5\s*mW(?!\w)")

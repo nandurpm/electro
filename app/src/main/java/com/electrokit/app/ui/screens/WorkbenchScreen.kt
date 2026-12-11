@@ -197,10 +197,10 @@ fun MainScreen(
     }
     val publicComponents = components
     val destinations = listOf(
-        5 to stringResource(R.string.app_name),
+        5 to stringResource(R.string.circuit_dash_home),
+        6 to stringResource(R.string.app_name),
         1 to stringResource(R.string.electro_tab),
         2 to "Learn",
-        3 to "Favorites",
         4 to "Profile",
     )
     val component = components.firstOrNull { detail == "component:${it.id}" }
@@ -235,7 +235,9 @@ fun MainScreen(
         topBar = {
             Column {
                 Bar(stringResource(R.string.app_name), brand = true) {
-                    IconButton(onClick = { info(0) }) { Icon(Icons.Default.Info, "Info") }
+                    IconButton(onClick = { tab = 3; circuitPage = null; query = "" }) {
+                        Icon(Icons.Default.Star, stringResource(R.string.circuit_dash_favorites))
+                    }
                     IconButton(onClick = { menu = true }) { Icon(Icons.Default.Settings, "Menu") }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(
@@ -254,7 +256,7 @@ fun MainScreen(
                         )
                     }
                 }
-                if (tab != 4 && tab != 5 && !(tab == 1 && category == "Data" && !hub))
+                if (tab != 4 && tab != 5 && tab != 6 && !(tab == 1 && category == "Data" && !hub))
                     Search(query, { query = it }, shape = RoundedCornerShape(28.dp))
             }
         },
@@ -276,7 +278,7 @@ fun MainScreen(
                                 role = Role.Tab,
                                 onClick = {
                                     tab = i
-                                    if (i == 5) circuitPage = null
+                                    circuitPage = null
                                     query = ""
                                     if (i == 1) {
                                         category = "Calculators"
@@ -308,7 +310,7 @@ fun MainScreen(
                                     when (i) {
                                         5 -> Icons.Default.Home
                                         1 -> Icons.Default.Build
-                                        3 -> Icons.Default.Star
+                                        6 -> Icons.Default.List
                                         else -> Icons.Default.Person
                                     },
                                     null,
@@ -331,17 +333,19 @@ fun MainScreen(
     ) { padding ->
         val body = Modifier.padding(padding).fillMaxSize()
         when (tab) {
-            5 -> {
+            5, 6 -> {
                 val page = circuitPage
-                if (page == null) {
+                if (page != null) {
+                    CircuitScopeEmbeddedPage(page, { circuitPage = null }, body)
+                } else if (tab == 6) {
+                    CircuitScopeBrowse(body) { circuitPage = it }
+                } else {
                     CircuitScopeHome(
                         modifier = body,
                         onOpen = { circuitPage = it },
                         onElectro = { tab = 1; hub = true; category = "Calculators" },
                         onLearn = { tab = 2; category = "Lessons" },
                     )
-                } else {
-                    CircuitScopeEmbeddedPage(page, { circuitPage = null }, body)
                 }
             }
             0 ->
