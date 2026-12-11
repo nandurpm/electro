@@ -26,6 +26,56 @@ def run(serial, *args):
     return result.stdout
 
 
+def default_routes(routes):
+    """Recognize usable default routes in all policy tables; unreachable ones stay inert."""
+    return re.search(rb"^\s*(?:unicast\s+)?(?:default|0\.0\.0\.0/0|::/0)(?=\s|$)", routes, re.M)
+
+
+def active_links(serial):
+    """Read and validate non-loopback interface names before sending any link command."""
+    output = run(serial, "shell", "ip", "-o", "link", "show", "up")
+    names = []
+    for line in output.splitlines():
+        match = re.match(rb"^\d+: ([A-Za-z][A-Za-z0-9_.-]{0,14})(?:@[^ :]+)?: <", line)
+        if not match:
+            raise CheckError("Emulator network: unrecognized interface listing")
+        name = match[1].decode("ascii")
+        if name != "lo":
+            names.append(name)
+    return names
+
+
+def isolate_disposable(serial):
+    """Disable emulated Ethernet too, then return ADB to ordinary shell before APK handling."""
+    if not re.fullmatch(r"emulator-\d+", serial):
+        raise CheckError("Use the disposable local CI emulator, not a physical device")
+    avd = run(serial, "emu", "avd", "name").splitlines()
+    if (not avd or avd[0].strip() != b"electro-smoke"
+            or run(serial, "shell", "getprop", "ro.kernel.qemu").strip() != b"1"
+            or run(serial, "shell", "getprop", "ro.debuggable").strip() != b"1"
+            or identity(serial)):
+        raise CheckError("Expected the fresh debuggable CI test emulator")
+    run(serial, "root")
+    try:
+        run(serial, "wait-for-device")
+        if run(serial, "shell", "id", "-u").strip() != b"0":
+            raise CheckError("Emulator network: debug root not available to disable virtual Ethernet")
+        # The API 35 virtual Ethernet route can survive airplane mode, unlike Wi-Fi/cellular.
+        for name in active_links(serial):
+            run(serial, "shell", "ip", "link", "set", "dev", name, "down")
+        for family in ("-4", "-6"):
+            if default_routes(run(serial, "shell", "ip", family, "route", "show", "table", "all")):
+                run(serial, "shell", "ip", family, "route", "flush", "table", "all", "exact", "default")
+    finally:
+        run(serial, "unroot")
+        run(serial, "wait-for-device")
+    if run(serial, "shell", "id", "-u").strip() != b"2000":
+        raise CheckError("Emulator network: ADB did not return to ordinary shell")
+    wait_offline(serial)
+    if active_links(serial):
+        raise CheckError("Emulator network: a non-loopback interface is still up")
+
+
 def offline(serial):
     if not re.fullmatch(r"emulator-\d+", serial):
         raise CheckError("Use a disposable local emulator, never a physical device")
@@ -38,7 +88,7 @@ def offline(serial):
     # setting is not proof of connectivity or radio state on every system image.
     for family in ("-4", "-6"):
         routes = run(serial, "shell", "ip", family, "route", "show", "table", "all")
-        if re.search(rb"^\s*(?:unicast\s+)?default\b", routes, re.M):
+        if default_routes(routes):
             raise CheckError(f"Emulator network: an IPv{family[1]} default route remains")
 
 
