@@ -31,19 +31,45 @@ class WorkbenchUiTests {
         ui.waitUntil(30000) { ui.onAllNodesWithText("Electro").fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** Checks the default dashboard, separate browse screen and original offline workbench. */
     @Test
     fun circuitScopeIsDefaultAndOfflineElectroRemainsSeparate() {
         ready()
-        val circuitTab = hasText("CircuitScope") and hasAnyAncestor(hasTestTag("main_navigation"))
-        ui.onNode(circuitTab).assertIsSelected()
+        val nav = hasAnyAncestor(hasTestTag("main_navigation"))
+        val home = hasText("Home") and nav
+        val circuitTab = hasText("CircuitScope") and nav
+        ui.onNode(home).assertIsSelected()
         ui.onNodeWithTag("circuitscope_home").assertIsDisplayed()
+        ui.onNodeWithTag("circuit_home_ask").assertIsDisplayed()
+        ui.onNodeWithTag("circuit_home_feature").assertIsDisplayed()
+        ui.onNodeWithText("Run simulation").assertHasClickAction()
+        ui.onNode(circuitTab).performClick()
+        ui.onNode(circuitTab).assertIsSelected()
+        ui.onNodeWithTag("circuitscope_browse").assertIsDisplayed()
         ui.onNodeWithText("Component library").assertIsDisplayed()
         ui.onNodeWithText("Electro").performClick()
         ui.onNodeWithText("Electrical Calculators").assertExists()
         ui.onNodeWithText("Electro overview").performClick()
         ui.onNodeWithText("Quick Access").assertExists()
-        ui.onNode(circuitTab).performClick()
+        ui.onNode(home).performClick()
         ui.onNodeWithTag("circuitscope_home").assertIsDisplayed()
+    }
+
+    /** Keeps native lessons and offline tools reachable on a small phone at 200% font size. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h700dp")
+    fun compactDashboardKeepsOfflineShortcutsReachable() {
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        ui.activityRule.scenario.recreate()
+        ready()
+        val dashboard = ui.onNodeWithTag("circuitscope_home")
+        dashboard.performScrollToNode(hasText("Offline lessons"))
+        ui.onNodeWithText("Offline lessons").performClick()
+        ui.onNodeWithText("Lessons").assertIsSelected()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        dashboard.performScrollToNode(hasText("Offline tools"))
+        ui.onNodeWithText("Offline tools").performClick()
+        ui.onNodeWithText("Electrical Calculators").assertExists()
     }
 
     /**
@@ -109,7 +135,7 @@ class WorkbenchUiTests {
         ui.onNodeWithContentDescription("Axial Resistor").assertExists()
         ui.onNodeWithContentDescription("Favorite Axial Resistor").performClick()
         ui.onNodeWithContentDescription("Back").performClick()
-        ui.onNodeWithText("Favorites").performClick()
+        ui.onNodeWithContentDescription("Favorites").performClick()
         ui.onNodeWithText("Axial Resistor").assertExists()
     }
 
@@ -124,7 +150,7 @@ class WorkbenchUiTests {
         ui.onNodeWithText("Appearance").performClick()
         ui.onNodeWithText("Dark").performClick()
         ui.waitUntil(10000) { !com.electrokit.app.data.StartupTheme.light(ui.activity) }
-        ui.onNode(hasText("CircuitScope") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.mainClock.advanceTimeBy(1000)
         ui.runOnIdle {
             assertEquals(
@@ -379,7 +405,7 @@ class WorkbenchUiTests {
                     )
             )
             .assertIsSelected()
-        ui.onNode(hasText("CircuitScope") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNodeWithText("Profile").performClick()
         ui.onNodeWithText("Appearance").performClick()
         ui.onNodeWithText("Light").performClick()

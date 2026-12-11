@@ -98,13 +98,15 @@ class DesignPreviewTests {
     fun homePreview() {
         ready()
         theme(false)
-        ui.onNode(hasText("CircuitScope") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         save("home")
         ui.onNodeWithText("Electro").performClick()
         save("tools")
-        ui.onNode(hasText("CircuitScope") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         theme(true)
         save("light")
+        ui.onNode(hasText("CircuitScope") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        save("circuitscope-browse")
         ui.onNodeWithText("Profile").performClick()
         save("settings")
     }
