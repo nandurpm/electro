@@ -71,7 +71,7 @@ jobs:
           "$adb" -s "$device_list" shell cmd connectivity airplane-mode enable
           "$adb" -s "$device_list" shell svc wifi disable
           "$adb" -s "$device_list" shell svc data disable
-          PYTHONPATH=scripts python3 -c 'import sys; from check_private_upgrade_theme import wait_offline; wait_offline(sys.argv[1])' "$device_list"
+          PYTHONPATH=scripts python3 -c 'import sys; from check_private_upgrade_theme import isolate_disposable; isolate_disposable(sys.argv[1])' "$device_list"
           for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
             "$adb" -s "$device_list" shell settings put global "$setting" 0
           done
