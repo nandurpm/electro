@@ -22,6 +22,9 @@ def run(serial, *args):
         ["adb", "-s", serial, *args], capture_output=True, timeout=120
     )
     if result.returncode:
+        if args[:2] == ("shell", "ip"):
+            diagnostic = " ".join(result.stderr.decode(errors="replace").split())[:240]
+            raise CheckError(f"Emulator ip {' '.join(args[2:])} failed ({result.returncode}): {diagnostic!r}")
         raise CheckError(f"ADB step failed: {args[0]}")
     return result.stdout
 
@@ -33,15 +36,23 @@ def default_routes(routes):
 
 def active_links(serial):
     """Read and validate non-loopback interface names before sending any link command."""
-    output = run(serial, "shell", "ip", "-o", "link", "show", "up")
+    output = run(serial, "shell", "ip", "link", "show")
     names = []
+    loopback = False
     for line in output.splitlines():
-        match = re.match(rb"^\d+: ([A-Za-z][A-Za-z0-9_.-]{0,14})(?:@[^ :]+)?: <", line)
+        # Standard output has indented link-layer metadata on separate lines.
+        if not line.strip() or line[:1].isspace():
+            continue
+        match = re.match(rb"^\d+: ([A-Za-z][A-Za-z0-9_.-]{0,14})(?:@[^ :]+)?: <([^>]*)>", line)
         if not match:
             raise CheckError("Emulator network: unrecognized interface listing")
         name = match[1].decode("ascii")
-        if name != "lo":
+        if name == "lo":
+            loopback = True
+        elif b"UP" in match[2].split(b","):
             names.append(name)
+    if not loopback:
+        raise CheckError("Emulator network: interface listing is missing loopback")
     return names
 
 
@@ -55,6 +66,9 @@ def isolate_disposable(serial):
             or run(serial, "shell", "getprop", "ro.debuggable").strip() != b"1"
             or identity(serial)):
         raise CheckError("Expected the fresh debuggable CI test emulator")
+    run(serial, "shell", "cmd", "connectivity", "airplane-mode", "enable")
+    run(serial, "shell", "svc", "wifi", "disable")
+    run(serial, "shell", "svc", "data", "disable")
     run(serial, "root")
     try:
         run(serial, "wait-for-device")
@@ -66,14 +80,16 @@ def isolate_disposable(serial):
         for family in ("-4", "-6"):
             if default_routes(run(serial, "shell", "ip", family, "route", "show", "table", "all")):
                 run(serial, "shell", "ip", family, "route", "flush", "table", "all", "exact", "default")
+        # Android 15 denies RTM_GETLINK to the ordinary shell. Verify this
+        # while privileged, then independently prove no routes as shell below.
+        if active_links(serial):
+            raise CheckError("Emulator network: a non-loopback interface is still up")
     finally:
         run(serial, "unroot")
         run(serial, "wait-for-device")
     if run(serial, "shell", "id", "-u").strip() != b"2000":
         raise CheckError("Emulator network: ADB did not return to ordinary shell")
     wait_offline(serial)
-    if active_links(serial):
-        raise CheckError("Emulator network: a non-loopback interface is still up")
 
 
 def offline(serial):
