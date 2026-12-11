@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -322,7 +323,11 @@ fun MainScreen(
                             Modifier.fillMaxWidth(),
                             maxLines = 2,
                             minLines = if (LocalDensity.current.fontScale > 1.3f) 2 else 1,
-                            fontSize = 11.sp,
+                            // Keep the brand label intact on narrow displays without overriding large-text settings.
+                            fontSize = if (
+                                i == 6 && LocalConfiguration.current.screenWidthDp < 380 &&
+                                    LocalDensity.current.fontScale <= 1.3f
+                            ) 9.sp else 11.sp,
                             lineHeight = 14.sp,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
