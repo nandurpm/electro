@@ -66,7 +66,20 @@ class PrivateUpgradeTests(unittest.TestCase):
         with patch.object(upgrade, "offline"), patch.object(upgrade, "run", return_value=b"Success\n") as run, patch.object(upgrade, "identity", return_value=["8"]):
             with self.assertRaisesRegex(upgrade.CheckError, "UID"):
                 upgrade.install("emulator-5554", "new.apk", 37, "7")
-        run.assert_called_once_with("emulator-5554", "install", "-r", "new.apk")
+        run.assert_called_once_with("emulator-5554", "install", "--no-streaming", "-r", "new.apk")
+
+    def test_installer_verdict_handles_progress_without_accepting_failures(self):
+        self.assertEqual(upgrade.install_status(b"Performing Push Install\r\n Success \r\n\r\n"), "Success")
+        self.assertIn("missing", upgrade.install_status(b"Performing Push Install\n"))
+        self.assertIn("missing", upgrade.install_status(b"Success\nSuccess\n"))
+        self.assertEqual(upgrade.install_status(b"Success\nFailure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]"), "INSTALL_FAILED_UPDATE_INCOMPATIBLE")
+        self.assertNotEqual(upgrade.install_status(b"adb: error: transport fault\nSuccess\n"), "Success")
+
+    def test_rehearsal_rejects_a_different_apk_without_adb(self):
+        with patch.object(upgrade, "run") as run:
+            with self.assertRaisesRegex(upgrade.CheckError, "unchanged public baseline"):
+                upgrade.check("emulator-5554", "base.apk", "new.apk", 38, rehearsal=True)
+        run.assert_not_called()
 
     def test_only_seeds_theme_before_replacement(self):
         screen = MagicMock()
