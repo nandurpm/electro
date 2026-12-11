@@ -148,6 +148,21 @@ jobs:
           bash scripts/build_private_upgrade_candidate.sh "$candidate"
           test -s "$candidate"
           git diff --exit-code -- app/build.gradle.kts
+      - name: Diagnose Compose dependency availability without signing
+        if: failure() && steps.baseline.outputs.eligible == 'true'
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/^kotlin = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' gradle/libs.versions.toml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+          base="org/jetbrains/kotlin/compose-compiler-gradle-plugin/$version/compose-compiler-gradle-plugin-$version"
+          for repository in https://repo.maven.apache.org/maven2 https://plugins.gradle.org/m2; do
+            for extension in pom module jar; do
+              status=$(curl -q -sSIL --proto '=https' --proto-redir '=https' --max-redirs 4 --max-time 12 \
+                --output /dev/null --write-out '%{http_code}' "$repository/$base.$extension" 2>/dev/null) || status=000
+              printf '%s Compose %s %s: HTTP %s\n' "$repository" "$version" "$extension" "$status"
+            done
+          done
       - name: Rehearse public APK install and replacement on isolated Android 15
         if: steps.baseline.outputs.eligible == 'true'
         timeout-minutes: 12
