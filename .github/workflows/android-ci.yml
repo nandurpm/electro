@@ -109,6 +109,65 @@ jobs:
             verification/
             ${{ runner.temp }}/ELECTRO-source.zip
           retention-days: 14
+  private-candidate-build:
+    # Only rehearse when this exact baseline-to-candidate build is applicable.
+    # No protected environment, credentials, shared Gradle cache, or artifact upload.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check candidate baseline version
+        id: baseline
+        run: |
+          set -euo pipefail
+          eligible=false
+          if grep -Eq '^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*37[[:space:]]*    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - name: Test webhook without live credentials or messages
+        run: node supabase/functions/electro-telegram/test.cjs
+ app/build.gradle.kts &&
+             grep -Eq '^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"4\.7\.1"[[:space:]]*    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - name: Test webhook without live credentials or messages
+        run: node supabase/functions/electro-telegram/test.cjs
+ app/build.gradle.kts; then
+            eligible=true
+          fi
+          echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        if: steps.baseline.outputs.eligible == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        if: steps.baseline.outputs.eligible == 'true'
+        with:
+          packages: ''
+      - name: Rehearse unsigned private candidate from a clean Gradle home
+        if: steps.baseline.outputs.eligible == 'true'
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/electro-rehearsal-unsigned.apk"
+          trap 'rm -f "$candidate"' EXIT
+          export GRADLE_USER_HOME="$RUNNER_TEMP/electro-rehearsal-gradle"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.1' 'build-tools;36.0.0'
+          bash scripts/build_private_upgrade_candidate.sh "$candidate"
+          test -s "$candidate"
+          git diff --exit-code -- app/build.gradle.kts
   webhook-tests:
     runs-on: ubuntu-24.04
     steps:
