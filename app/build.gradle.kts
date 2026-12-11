@@ -17,8 +17,8 @@ android {
         applicationId = "com.electrokit.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 37
-        versionName = "4.7.1"
+        versionCode = 38
+        versionName = "4.7.2"
     }
     // Compose owns rendering; BuildConfig supplies the displayed version.
     buildFeatures {
