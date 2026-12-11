@@ -8,6 +8,12 @@ import android.webkit.WebViewClient
 internal open class CircuitScopeNavigationClient(
     private val offerReference: (WebView, String) -> Unit,
 ) : WebViewClient() {
+    /**
+     * Allows first-party navigation and offers eligible external references for manual review.
+     * @param webView the embedded CircuitScope view and current page.
+     * @param request the requested navigation, including frame and user-gesture metadata.
+     * @return true to block WebView navigation, false to allow it on the first-party origin.
+     */
     override fun shouldOverrideUrlLoading(webView: WebView, request: WebResourceRequest): Boolean {
         val destination = request.url.toString()
         if (isCircuitScopeUrl(destination)) return false
@@ -23,7 +29,12 @@ internal open class CircuitScopeNavigationClient(
         return true
     }
 
-    // The deprecated callback lacks gesture/frame/redirect information; it never offers a prompt.
+    /**
+     * Handles legacy navigation without offering an external reference prompt.
+     * @param webView the embedded view invoking the legacy callback.
+     * @param url the requested navigation destination.
+     * @return true to block destinations outside the first-party origin.
+     */
     override fun shouldOverrideUrlLoading(webView: WebView, url: String): Boolean =
         !isCircuitScopeUrl(url)
 }

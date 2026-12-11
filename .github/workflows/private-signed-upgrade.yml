@@ -38,6 +38,8 @@ jobs:
       - name: Stage candidate version locally and build unsigned
         run: |
           set -euo pipefail
+          # Match the keyless Android CI rehearsal; never reuse runner-local Gradle state.
+          export GRADLE_USER_HOME="$RUNNER_TEMP/electro-rehearsal-gradle"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.1' 'build-tools;36.0.0'
           bash scripts/build_private_upgrade_candidate.sh "$RUNNER_TEMP/electro-private-unsigned.apk"
       - name: Fetch existing public baseline and start disposable emulator

@@ -31,7 +31,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w360dp-h800dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CircuitScopeReferenceUiTests {
-    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    /** Drives the native CircuitScope screens under Robolectric. */
+    @get:Rule
+    val ui = createAndroidComposeRule<MainActivity>()
     private val source = "https://circuitscope.pages.dev/components/photoelectric-sensor/"
     private val target = "https://creativecommons.org/licenses/by-sa/3.0/"
 
@@ -50,7 +52,9 @@ class CircuitScopeReferenceUiTests {
     fun actualNavigationCallbackBlocksExternalAndOnlyOffersEligibleReference() {
         ui.runOnUiThread {
             val offered = mutableListOf<String>()
-            val webView = object : WebView(ui.activity) { override fun getUrl(): String = source }
+            val webView = object : WebView(ui.activity) {
+                override fun getUrl(): String = source
+            }
             val client = CircuitScopeNavigationClient { _, url -> offered.add(url) }
             try {
                 assertFalse(client.shouldOverrideUrlLoading(webView, request(source)))
