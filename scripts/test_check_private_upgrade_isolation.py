@@ -21,8 +21,14 @@ class IsolationTests(unittest.TestCase):
             self.uid = b"2000"
         if args == ("shell", "id", "-u"):
             return self.uid
-        if args == ("shell", "ip", "-o", "link", "show", "up"):
-            return b"1: lo: <LOOPBACK,UP>\n" + (b"2: eth0@if3: <UP>\n" if self.link_up else b"")
+        if args == ("shell", "ip", "link", "show"):
+            return (
+                b"1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536\n"
+                b"    link/loopback 00:00:00:00:00:00\n"
+                b"2: eth0@if3: <BROADCAST,MULTICAST,"
+                + (b"UP,LOWER_UP" if self.link_up else b"LOWER_UP")
+                + b"> mtu 1500\n    link/ether 52:54:00:12:34:56\n"
+            )
         if args == ("shell", "ip", "link", "set", "dev", "eth0", "down"):
             if self.break_link:
                 raise theme.CheckError("guest rejected link operation")
@@ -72,6 +78,12 @@ class IsolationTests(unittest.TestCase):
         with self.assertRaisesRegex(theme.CheckError, "physical device"):
             theme.isolate_disposable("USB-123")
         self.assertEqual(self.log, [])
+
+    def test_malformed_or_empty_listing_fails_closed(self):
+        for output in (b"", b"2: eth0: <UP>\n", b"1: lo: <UP>\nnot a header"):
+            with patch.object(theme, "run", return_value=output):
+                with self.assertRaisesRegex(theme.CheckError, "interface listing"):
+                    theme.active_links(self.SERIAL)
 
     def test_default_route_parser_recognizes_linkdown_not_unreachable(self):
         for route in (b"default dev eth0 linkdown", b"unicast default dev eth0", b"0.0.0.0/0 dev eth0", b"::/0 dev eth0"):

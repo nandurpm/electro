@@ -68,6 +68,12 @@ jobs:
       - name: Boot Android 15 for minified APK smoke test
         timeout-minutes: 8
         run: bash scripts/boot_ci_emulator.sh
+      - name: Rehearse private network isolation without signing credentials
+        run: |
+          set -euo pipefail
+          device_list=$("$ANDROID_HOME/platform-tools/adb" devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2=="device" {print $1}')
+          [[ "$device_list" =~ ^emulator-[0-9]+$ ]]
+          PYTHONPATH=scripts python3 -c 'import sys; from check_private_upgrade_theme import isolate_disposable; isolate_disposable(sys.argv[1])' "$device_list"
       - name: Smoke test minified APK offline at compact width and large font
         timeout-minutes: 5
         run: |
