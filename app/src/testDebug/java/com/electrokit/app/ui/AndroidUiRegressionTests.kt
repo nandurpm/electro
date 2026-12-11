@@ -403,7 +403,9 @@ class AndroidUiRegressionTests {
         ui.activityRule.scenario.recreate()
         ready()
         assertEquals(2f, ui.activity.resources.configuration.fontScale, 0f)
-        ui.onNodeWithContentDescription("Info").assertIsDisplayed().performClick()
+        ui.onNodeWithContentDescription("Favorites").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Menu").assertIsDisplayed().performClick()
+        ui.onNodeWithText("About CircuitScope").assertIsDisplayed().performClick()
         ui.onNodeWithText("WHAT’S INCLUDED").assertIsDisplayed().performClick()
         ui.onNodeWithText("Resistor Colour Code").assertExists()
     }
