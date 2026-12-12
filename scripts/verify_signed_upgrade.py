@@ -11,9 +11,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PACKAGE = "com.electrokit.app"
-BASELINE_NAME = "4.7.1"
-BASELINE_CODE = 37
-BASELINE_SHA256 = "6e9bc50632651a594d3fa61be96f7d4e6a2514b4ca77b8774d40de76e30d8caa"
+BASELINE_NAME = "4.7.2"
+BASELINE_CODE = 38
+BASELINE_SHA256 = "cd9672493c25aa0048c7ce4957512055281903a1d4b23c9a56b257dd96e9ffa2"
 RELEASE_CERTIFICATE = "a91eebe326f10f654f74afa00a51a38066b79d662ff01406ecf870e1bba8b2b5"
 VERSION = re.compile(r"(?:0|[1-9][0-9]{0,6})(?:\.(?:0|[1-9][0-9]{0,6})){2}")
 FIELD = re.compile(r"([A-Za-z][A-Za-z0-9]*)='([^']*)'")
@@ -92,16 +92,16 @@ def verify(
 ) -> None:
     """Reject anything other than the pinned baseline and expected signed upgrade."""
     if checked_version(expected_name) <= checked_version(BASELINE_NAME):
-        raise VerificationError("Candidate versionName must be newer than 4.7.1")
+        raise VerificationError("Candidate versionName must be newer than 4.7.2")
     if not BASELINE_CODE < expected_code <= 2_100_000_000:
-        raise VerificationError("Candidate versionCode must be higher than 37 and Android-compatible")
+        raise VerificationError("Candidate versionCode must be higher than 38 and Android-compatible")
     for apk in (baseline, candidate):
         if not apk.is_file() or not 1 <= apk.stat().st_size <= 150 * 1024 * 1024:
             raise VerificationError("Both APKs must be regular nonempty files up to 150 MiB")
     if baseline.samefile(candidate):
         raise VerificationError("Baseline and candidate must be different APKs")
     if apk_sha256(baseline) != BASELINE_SHA256:
-        raise VerificationError("Baseline APK checksum does not match the published ELECTRO 4.7.1 asset")
+        raise VerificationError("Baseline APK checksum does not match the published ELECTRO 4.7.2 asset")
     aapt = sdk_build_tools.resolve() / "aapt"
     apksigner = sdk_build_tools.resolve() / "apksigner"
     for apk, expected in ((baseline, Identity(PACKAGE, BASELINE_NAME, BASELINE_CODE)),
