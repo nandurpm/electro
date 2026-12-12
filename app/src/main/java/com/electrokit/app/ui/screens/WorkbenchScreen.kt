@@ -151,7 +151,7 @@ fun MainScreen(
     settings: () -> Unit,
     onCheckUpdates: () -> Unit = {},
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(5) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     var circuitPage by rememberSaveable { mutableStateOf<CircuitSection?>(null) }
     var query by rememberSaveable(tab) { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("Calculators") }
@@ -159,8 +159,8 @@ fun MainScreen(
     var hub by rememberSaveable { mutableStateOf(true) }
     var menu by remember { mutableStateOf(false) }
     BackHandler(enabled = detail != null) { detail = null }
-    BackHandler(enabled = detail == null && tab != 5) {
-        tab = 5
+    BackHandler(enabled = detail == null && tab != 0) {
+        tab = 0
         query = ""
     }
     BackHandler(enabled = detail == null && tab == 1 && !hub) {
@@ -198,7 +198,7 @@ fun MainScreen(
     }
     val publicComponents = components
     val destinations = listOf(
-        5 to stringResource(R.string.circuit_dash_home),
+        0 to stringResource(R.string.circuit_dash_home),
         6 to stringResource(R.string.app_name),
         1 to stringResource(R.string.electro_tab),
         2 to "Learn",
@@ -235,9 +235,9 @@ fun MainScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column {
-                Bar(stringResource(R.string.app_name), brand = true) {
+                Bar(stringResource(R.string.app_name), brand = true, dashboard = true) {
                     IconButton(onClick = { tab = 3; circuitPage = null; query = "" }) {
-                        Icon(Icons.Default.Star, stringResource(R.string.circuit_dash_favorites))
+                        Icon(painterResource(R.drawable.ic_star_outline), stringResource(R.string.circuit_dash_favorites))
                     }
                     IconButton(onClick = { menu = true }) { Icon(Icons.Default.Settings, "Menu") }
                     DropdownMenu(menu, { menu = false }) {
@@ -257,7 +257,12 @@ fun MainScreen(
                         )
                     }
                 }
-                if (tab != 4 && tab != 5 && tab != 6 && !(tab == 1 && category == "Data" && !hub))
+                if (tab == 1 && hub) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        ReferenceSectionHeading("Electro", "Tools for electrical & electronics", painterResource(R.drawable.ic_home_bolt), online = false)
+                    }
+                }
+                if (tab != 4 && tab != 6 && !(tab == 1 && category == "Data" && !hub))
                     Search(query, { query = it }, shape = RoundedCornerShape(28.dp))
             }
         },
@@ -270,7 +275,7 @@ fun MainScreen(
                 windowInsets = WindowInsets(0, 0, 0, 0),
             ) {
                 destinations.forEach { (i, name) ->
-                    val selected = tab == i || (i == 1 && tab == 0)
+                    val selected = tab == i
                     Column(
                         Modifier.weight(1f)
                             .fillMaxHeight()
@@ -300,18 +305,20 @@ fun MainScreen(
                                 )
                                 .padding(horizontal = 16.dp, vertical = 4.dp)
                         ) {
-                            if (i == 2)
+                            if (i in setOf(1, 2, 6))
                                 Icon(
-                                    painterResource(R.drawable.ic_home_book),
+                                    painterResource(when (i) {
+                                        1 -> R.drawable.ic_home_bolt
+                                        6 -> R.drawable.ic_launcher
+                                        else -> R.drawable.ic_home_book
+                                    }),
                                     null,
                                     Modifier.size(24.dp),
                                 )
                             else
                                 Icon(
                                     when (i) {
-                                        5 -> Icons.Default.Home
-                                        1 -> Icons.Default.Build
-                                        6 -> Icons.Default.List
+                                        0 -> Icons.Default.Home
                                         else -> Icons.Default.Person
                                     },
                                     null,
@@ -338,34 +345,28 @@ fun MainScreen(
     ) { padding ->
         val body = Modifier.padding(padding).fillMaxSize()
         when (tab) {
-            5, 6 -> {
+            6 -> {
                 val page = circuitPage
                 if (page != null) {
                     CircuitScopeEmbeddedPage(page, { circuitPage = null }, body)
-                } else if (tab == 6) {
-                    CircuitScopeBrowse(body) { circuitPage = it }
                 } else {
-                    CircuitScopeHome(
+                    CircuitScopeBrowse(
                         modifier = body,
                         onOpen = { circuitPage = it },
-                        onElectro = { tab = 1; hub = true; category = "Calculators" },
                         onLearn = { tab = 2; category = "Lessons" },
                     )
                 }
             }
             0 ->
                 LazyColumn(
-                    body,
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    body.testTag("electro_workbench_home"),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (query.isBlank()) {
                         item {
                             WorkbenchHero(
                                 publicComponents.firstOrNull { it.id == "digital_multimeter" },
-                                calculatorCount =
-                                    vm.repository.registry.count { it.screenType == "calculator" },
-                                componentCount = publicComponents.size,
                             ) {
                                 tab = 1
                                 hub = true
@@ -387,7 +388,7 @@ fun MainScreen(
                                     "Converters" -> detail = "unit-converter"
                                     else -> {
                                         tab = 1
-                                        category = if (target == "Diagrams") "Pin-outs" else target
+                                        category = if (target == "Resources") "Reference" else target
                                         hub = false
                                     }
                                 }
@@ -516,10 +517,7 @@ fun MainScreen(
             1 ->
                 if (hub && query.isBlank()) {
                     Column(body) {
-                        TextButton({ tab = 0 }, Modifier.padding(horizontal = 16.dp)) {
-                            Text(stringResource(R.string.electro_overview))
-                        }
-                        ToolsHub(publicComponents, Modifier.weight(1f).fillMaxWidth()) { target ->
+                        ToolsHub(Modifier.weight(1f).fillMaxWidth()) { target ->
                             if (target == "Converters") detail = "unit-converter"
                             else {
                                 category = target

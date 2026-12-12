@@ -32,7 +32,7 @@ class AndroidUiRegressionTests {
      */
     private fun ready() {
         ui.waitUntil(30_000) { ui.onAllNodesWithText("Electro").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Electro").performClick()
+        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
     }
 
     /**
@@ -318,12 +318,12 @@ class AndroidUiRegressionTests {
         kotlinx.coroutines.runBlocking { repository.loadAssets() }
         var opened = 0
         for (tab in listOf("CALCULATORS", "PIN-OUTS", "RESOURCES")) {
-            ui.onNodeWithText("Electro").performClick()
+            ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
             ui.onNodeWithText(
                     mapOf(
-                            "CALCULATORS" to "Electrical Calculators",
+                            "CALCULATORS" to "Calculators",
                             "PIN-OUTS" to "Pin-outs",
-                            "RESOURCES" to "Reference",
+                            "RESOURCES" to "Resources",
                         )
                         .getValue(tab)
                 )
@@ -360,7 +360,7 @@ class AndroidUiRegressionTests {
             repository.loadAssets()
             repository.update { it.copy(modules = emptySet()) }
         }
-        ui.onNodeWithText("Electrical Calculators").performClick()
+        ui.onNodeWithText("Calculators").performClick()
         ui.onNodeWithText("34 calculators", substring = true).assertExists()
         ui.onAllNodesWithText("Data").onLast().performClick()
         for (entry in repository.registry.filter { it.tab == "PLUGINS" }) {

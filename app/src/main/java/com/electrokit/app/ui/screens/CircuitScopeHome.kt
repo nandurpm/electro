@@ -9,32 +9,25 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -52,7 +45,6 @@ import com.electrokit.app.R
 internal enum class CircuitSection(val path: String, val title: Int, val summary: Int) {
     COMPONENTS("/components/", R.string.circuit_components_title, R.string.circuit_components_intro),
     LAB("/electro/#tools/simulations", R.string.circuit_lab_title, R.string.circuit_lab_intro),
-    FEATURED("/electro/#tools/simulations/rc-step", R.string.circuit_dash_feature_title, R.string.circuit_dash_feature_note),
     ASK("/ask/", R.string.circuit_ask_title, R.string.circuit_ask_intro),
     SITE("/", R.string.circuit_site_title, R.string.circuit_site_intro);
 
@@ -60,185 +52,109 @@ internal enum class CircuitSection(val path: String, val title: Int, val summary
     val url: String get() = "https://circuitscope.pages.dev$path"
 }
 
-/** Native dashboard built from Compose, with no network dependencies until a route opens. */
+/** Distinguishes internet-dependent content from the bundled workbench. */
 @Composable
-internal fun CircuitScopeHome(
-    modifier: Modifier,
-    onOpen: (CircuitSection) -> Unit,
-    onElectro: () -> Unit,
-    onLearn: () -> Unit,
-) {
-    BoxWithConstraints(modifier) {
-        val columns = if (maxWidth >= 360.dp && LocalDensity.current.fontScale < 1.45f) 2 else 1
-        val shortcuts = listOf(
-            DashboardShortcut(R.string.circuit_components_title, R.string.circuit_dash_parts, Icons.Default.List, 0) { onOpen(CircuitSection.COMPONENTS) },
-            DashboardShortcut(R.string.circuit_dash_simulations, R.string.circuit_dash_lab, Icons.Default.PlayArrow, 1) { onOpen(CircuitSection.LAB) },
-            DashboardShortcut(R.string.circuit_dash_lessons, R.string.circuit_dash_learn, Icons.Default.Info, 2, onLearn),
-            DashboardShortcut(R.string.circuit_dash_tools, R.string.circuit_dash_electro, Icons.Default.Build, 3, onElectro),
-        )
+internal fun ReferenceStatus(label: String, online: Boolean, onHero: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < .35f
+    val foreground = when {
+        onHero || (!online && dark) -> Color(0xFFA9F4C3)
+        online -> scheme.onPrimaryContainer
+        else -> Color(0xFF14542D)
+    }
+    Surface(
+        color = when {
+            onHero -> Color(0xFF152754)
+            online -> scheme.primaryContainer
+            dark -> Color(0xFF15452F)
+            else -> Color(0xFFD5F5DD)
+        },
+        contentColor = foreground,
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(painterResource(if (online) R.drawable.ic_home_wifi else R.drawable.ic_home_check), null, Modifier.size(14.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Compact page heading with an availability badge that wraps at larger font sizes. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ReferenceSectionHeading(title: String, subtitle: String, icon: Painter, online: Boolean) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(icon, null, Modifier.size(27.dp), tint = MaterialTheme.colorScheme.primary)
+            Column {
+                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        ReferenceStatus(if (online) "Online services" else "Offline ready", online)
+    }
+}
+
+/** Full-width shortcut with a consistent visual hierarchy across both tabs. */
+@Composable
+internal fun ReferenceShortcut(title: String, summary: String, icon: Painter, action: () -> Unit) {
+    ElevatedCard(onClick = action, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp))
+        }
+    }
+}
+
+/** Dedicated CircuitScope tab; its cards open real routes in the app. */
+@Composable
+internal fun CircuitScopeBrowse(modifier: Modifier, onOpen: (CircuitSection) -> Unit, onLearn: () -> Unit) {
+    Box(modifier) {
         LazyColumn(
-            Modifier.widthIn(max = 720.dp).fillMaxSize().align(Alignment.TopCenter).testTag("circuitscope_home"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.widthIn(max = 720.dp).fillMaxSize().align(Alignment.TopCenter).testTag("circuitscope_browse"),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item {
-                OutlinedCard(onClick = { onOpen(CircuitSection.ASK) }, modifier = Modifier.fillMaxWidth().testTag("circuit_home_ask")) {
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.primary)
-                        Text(stringResource(R.string.circuit_dash_ask), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-            item { CircuitFeature { onOpen(CircuitSection.FEATURED) } }
-            item {
-                Text(stringResource(R.string.circuit_dash_workspace), Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
-            shortcuts.chunked(columns).forEach { row ->
+            item { ReferenceSectionHeading("CircuitScope", "Explore engineering", painterResource(R.drawable.ic_home_globe), online = true) }
+            listOf(
+                CircuitSection.COMPONENTS to R.drawable.ic_home_chip,
+                CircuitSection.LAB to R.drawable.ic_home_lab,
+                CircuitSection.ASK to R.drawable.ic_home_chat,
+            ).forEach { (section, icon) ->
                 item {
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { item -> DashboardTile(item, Modifier.weight(1f).fillMaxHeight()) }
-                    }
+                    ReferenceShortcut(stringResource(section.title), stringResource(section.summary), painterResource(icon)) { onOpen(section) }
                 }
             }
-        }
-    }
-}
-
-/**
- * Describes one entry in the native quick-access grid.
- * @property title Localized shortcut label.
- * @property description Localized brief description or availability cue.
- * @property icon Decorative icon shown beside the label.
- * @property tone Index selecting a theme palette pair for the badge.
- * @property action Destination opened when the card is selected.
- */
-private data class DashboardShortcut(
-    val title: Int,
-    val description: Int,
-    val icon: ImageVector,
-    val tone: Int,
-    val action: () -> Unit,
-)
-
-@Composable
-private fun DashboardTile(item: DashboardShortcut, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val (badge, ink) = when (item.tone) {
-        0 -> colors.primaryContainer to colors.onPrimaryContainer
-        1 -> colors.tertiaryContainer to colors.onTertiaryContainer
-        2 -> colors.secondaryContainer to colors.onSecondaryContainer
-        else -> colors.surfaceVariant to colors.onSurfaceVariant
-    }
-    ElevatedCard(onClick = item.action, modifier = modifier, shape = RoundedCornerShape(20.dp)) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Surface(shape = RoundedCornerShape(12.dp), color = badge, contentColor = ink) {
-                Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                    Icon(item.icon, null, Modifier.size(21.dp))
-                }
-            }
-            Text(stringResource(item.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(stringResource(item.description), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun CircuitFeature(open: () -> Unit) {
-    val bright = Color(0xFF93F5E2)
-    val paper = Color(0xFFF2F8FF)
-    Card(
-        modifier = Modifier.fillMaxWidth().testTag("circuit_home_feature"),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0C192C), contentColor = paper),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0C192C), Color(0xFF173B51))))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(R.string.circuit_dash_feature_label), color = bright,
-                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.circuit_dash_feature_title), Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            CircuitTrace(Modifier.fillMaxWidth().height(66.dp), bright)
-            Text(stringResource(R.string.circuit_dash_feature_note), style = MaterialTheme.typography.bodyMedium)
-            Button(
-                open, colors = ButtonDefaults.buttonColors(containerColor = bright, contentColor = Color(0xFF082925)),
-            ) {
-                Icon(Icons.Default.PlayArrow, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(7.dp))
-                Text(stringResource(R.string.circuit_dash_launch))
-            }
-        }
-    }
-}
-
-/** Stylized input step and RC charging response on a scope grid; decorative, not calibrated. */
-@Composable
-private fun CircuitTrace(modifier: Modifier, accent: Color) {
-    Canvas(modifier) {
-        val step = size.width / 12f
-        for (column in 0..12) {
-            val x = column * step
-            drawLine(accent.copy(alpha = 0.15f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
-        }
-        for (row in 0..4) {
-            val y = size.height * row / 4f
-            drawLine(accent.copy(alpha = 0.15f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-        }
-        val edge = size.width * 0.20f
-        val bottom = size.height * 0.80f
-        val top = size.height * 0.20f
-        val input = Path().apply {
-            moveTo(0f, bottom)
-            lineTo(edge, bottom)
-            lineTo(edge, top)
-            lineTo(size.width, top)
-        }
-        val output = Path().apply {
-            moveTo(0f, bottom)
-            lineTo(edge, bottom)
-            for (point in 1..60) {
-                val t = point / 60f
-                val y = top + (bottom - top) * kotlin.math.exp(-4f * t)
-                lineTo(edge + (size.width - edge) * t, y)
-            }
-        }
-        drawPath(input, Color(0xFFA8BDE7), style = Stroke(1.dp.toPx()))
-        drawPath(output, accent.copy(alpha = 0.22f), style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
-        drawPath(output, accent, style = Stroke(2.25.dp.toPx(), cap = StrokeCap.Round))
-    }
-}
-
-@Composable
-internal fun CircuitScopeBrowse(modifier: Modifier, onOpen: (CircuitSection) -> Unit) {
-    LazyColumn(
-        modifier.testTag("circuitscope_browse"),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Text(stringResource(R.string.circuit_dash_browse), Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        }
-        listOf(CircuitSection.COMPONENTS, CircuitSection.LAB, CircuitSection.ASK, CircuitSection.SITE).forEach { section ->
             item {
-                OutlinedCard(onClick = { onOpen(section) }, modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(stringResource(section.title), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(section.summary), style = MaterialTheme.typography.bodyMedium)
+                val shape = RoundedCornerShape(16.dp)
+                Box(Modifier.fillMaxWidth().clip(shape)
+                    .background(Brush.linearGradient(listOf(Color(0xFF0B124C), Color(0xFF2C3AA5))))) {
+                    HomeCircuitBackdrop(rememberHomeMotion(), Modifier.matchParentSize())
+                    Icon(painterResource(R.drawable.ic_home_chip), null,
+                        Modifier.align(Alignment.CenterEnd).padding(end = 14.dp).size(86.dp),
+                        tint = Color(0xFF9EC7FF).copy(alpha = .18f))
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Engineering Learning", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                        Text("Guides, tutorials and practical electronics topics.", color = Color(0xFFE8EDFF), style = MaterialTheme.typography.bodySmall)
+                        Button(onLearn, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF152B83))) {
+                            Text("Launch")
                         }
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
                     }
                 }
+            }
+            item {
+                val section = CircuitSection.SITE
+                ReferenceShortcut(stringResource(section.title), stringResource(section.summary), painterResource(R.drawable.ic_home_web)) { onOpen(section) }
             }
         }
     }

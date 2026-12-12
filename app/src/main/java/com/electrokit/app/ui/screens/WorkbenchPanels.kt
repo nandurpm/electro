@@ -2,7 +2,6 @@ package com.electrokit.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -12,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -23,61 +24,60 @@ import com.electrokit.app.data.ComponentAsset
 import com.electrokit.app.domain.Calculation
 import com.electrokit.app.ui.components.ElectroPanel
 
-/** Illustrated dashboard hero with lifecycle-aware circuit motion and an existing Tools action.
- * @param asset Optional bundled multimeter illustration.
- * @param calculatorCount Actual available calculators, not a marketing constant.
- * @param componentCount Actual loaded component count.
- * @param explore Opens the existing Tools destination.
- * @return Unit; large text uses a text-first layout and artwork remains decorative.
+/** Illustrated home hero. The instrument is decorative and the tool launcher works offline.
+ * @param asset Bundled multimeter artwork, if available.
+ * @param explore Opens the offline Electro tools tab.
+ * @return Unit; the hero is usable before its artwork loads.
  */
 @Composable
-fun WorkbenchHero(asset: ComponentAsset?, calculatorCount: Int = 0, componentCount: Int = 0, explore: () -> Unit) {
+fun WorkbenchHero(asset: ComponentAsset?, explore: () -> Unit) {
     val phase = rememberHomeMotion()
-    val resources = LocalContext.current.resources
-    val shape = RoundedCornerShape(24.dp)
-    BoxWithConstraints(Modifier.fillMaxWidth().clip(shape)
-        .background(Brush.linearGradient(listOf(Color(0xFF123C60), Color(0xFF08243C), Color(0xFF071526))))
-        .border(1.dp, Color(0xFF2E7598), shape)) {
-        val compact = maxWidth < 330.dp || LocalDensity.current.fontScale > 1.3f
+    val shape = RoundedCornerShape(20.dp)
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xFF090F46), Color(0xFF0A247F), Color(0xFF1551CA))))
+            .border(1.dp, Color(0xFF315BB1), shape),
+    ) {
+        val showArt = maxWidth >= 300.dp && LocalDensity.current.fontScale <= 1.3f
         HomeCircuitBackdrop(phase, Modifier.matchParentSize())
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(7.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF70E8BE)))
-                Text(stringResource(R.string.home_pocket_lab), color = Color(0xFF9FE8FF),
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-            }
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(stringResource(R.string.home_electrical), color = Color.White,
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.home_pocket_lab), color = Color.White,
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.semantics { heading() })
-                    Text(stringResource(R.string.home_electronics), color = Color(0xFF82E4FF),
-                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                    Text(stringResource(R.string.home_tagline), color = Color(0xFFD1E6F3),
-                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                    Text(stringResource(R.string.app_subtitle), color = Color(0xFFE9EEFF),
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.home_tagline), color = Color(0xFFDDE8FF),
+                        style = MaterialTheme.typography.bodySmall)
                 }
-                if (!compact && asset != null) Box(Modifier.width(124.dp).height(144.dp).clip(RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(112.dp).clip(RoundedCornerShape(56.dp))
-                        .background(Brush.radialGradient(listOf(Color(0xFF2789AC).copy(alpha = .35f), Color.Transparent)))
-                        .border(1.dp, Color(0xFF66DFFF).copy(alpha = .25f), RoundedCornerShape(56.dp)))
-                    ComponentImage(asset, Modifier.size(120.dp).graphicsLayer {
-                        scaleX = 1.6f; scaleY = 1.6f
-                        translationY = kotlin.math.sin(phase.value * 2 * Math.PI).toFloat() * 3.dp.toPx()
+                if (showArt && asset != null) Box(
+                    Modifier.width(124.dp).height(145.dp).clearAndSetSemantics {},
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ComponentImage(asset, Modifier.size(124.dp).graphicsLayer {
+                        scaleX = 1.46f; scaleY = 1.46f
                     }, framed = false)
                 }
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Button(explore, shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8AE8FF), contentColor = Color(0xFF082039))) {
-                    Text(stringResource(R.string.workbench_explore), fontWeight = FontWeight.Bold)
+            if (LocalDensity.current.fontScale <= 1.3f && maxWidth >= 285.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WorkbenchHeroButton(explore)
+                    ReferenceStatus("Offline ready", online = false, onHero = true)
                 }
+            } else {
+                WorkbenchHeroButton(explore)
+                ReferenceStatus("Offline ready", online = false, onHero = true)
             }
-            if (calculatorCount > 0 && componentCount > 0) Text(
-                stringResource(R.string.home_library_counts,
-                    resources.getQuantityString(R.plurals.home_calculator_count, calculatorCount, calculatorCount),
-                    resources.getQuantityString(R.plurals.home_component_count, componentCount, componentCount)),
-                color = Color(0xFFB9D8E9), style = MaterialTheme.typography.labelSmall)
         }
+    }
+}
+
+@Composable
+private fun WorkbenchHeroButton(explore: () -> Unit) {
+    Button(explore, shape = RoundedCornerShape(24.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1248DA), contentColor = Color.White)) {
+        Text(stringResource(R.string.workbench_explore), fontWeight = FontWeight.Bold)
     }
 }
 
@@ -128,10 +128,26 @@ fun WorkbenchQuickAccess(onOpen: (String) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth < 330.dp || LocalDensity.current.fontScale > 1.3f) 2 else 3
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf("Calculators", "Components", "Diagrams", "Utilities", "Learning", "Converters")
-                .chunked(columns).forEachIndexed { rowIndex, row ->
+            listOf("Calculators", "Components", "Pin-outs", "Converters", "Resources", "Learning")
+                .chunked(columns).forEach { row ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEachIndexed { columnIndex, title -> QuickTile(title, Modifier.weight(1f).fillMaxHeight(), entranceDelayMillis = (rowIndex * columns + columnIndex) * 45) { onOpen(title) } }
+                        row.forEach { title ->
+                            ElevatedCard(onClick = { onOpen(title) }, modifier = Modifier.weight(1f).fillMaxHeight(),
+                                shape = RoundedCornerShape(13.dp)) {
+                                Column(Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(7.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+                                    Icon(painterResource(when (title) {
+                                        "Calculators" -> R.drawable.ic_home_calculator
+                                        "Components" -> R.drawable.ic_home_chip
+                                        "Pin-outs" -> R.drawable.ic_home_diagram
+                                        "Converters" -> R.drawable.ic_home_convert
+                                        else -> R.drawable.ic_home_book
+                                    }), null, Modifier.size(25.dp), tint = MaterialTheme.colorScheme.primary)
+                                    Text(title, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                                }
+                            }
+                        }
                     }
                 }
         }

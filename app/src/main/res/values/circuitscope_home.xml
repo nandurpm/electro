@@ -5,12 +5,12 @@
     <string name="circuit_home_intro">Read component guides, run simulations and get answers without leaving the app.</string>
     <string name="circuit_components_title">Component library</string>
     <string name="circuit_components_intro">Explore parts, specifications and applications.</string>
-    <string name="circuit_lab_title">ElectroLab simulations</string>
+    <string name="circuit_lab_title">Simulations / ElectroLab</string>
     <string name="circuit_lab_intro">Try interactive circuits and engineering lessons from the CircuitScope site.</string>
     <string name="circuit_ask_title">Ask CircuitScope</string>
     <string name="circuit_ask_intro">Ask an electronics question or find related guides.</string>
-    <string name="circuit_site_title">Explore CircuitScope</string>
-    <string name="circuit_site_intro">Open the CircuitScope website and browse it inside the app.</string>
+    <string name="circuit_site_title">Official Website</string>
+    <string name="circuit_site_intro">Visit CircuitScope on the web.</string>
     <string name="circuit_online_section">Online in the app</string>
     <string name="circuit_offline_section">Available offline</string>
     <string name="circuit_offline_tools">Open Electro tools</string>
