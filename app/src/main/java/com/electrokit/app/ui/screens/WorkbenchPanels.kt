@@ -38,7 +38,9 @@ fun WorkbenchHero(asset: ComponentAsset?, explore: () -> Unit) {
             .background(Brush.linearGradient(listOf(Color(0xFF090F46), Color(0xFF0A247F), Color(0xFF1551CA))))
             .border(1.dp, Color(0xFF315BB1), shape),
     ) {
-        val showArt = maxWidth >= 300.dp && LocalDensity.current.fontScale <= 1.3f
+        val fontScale = LocalDensity.current.fontScale
+        val showArt = maxWidth >= 300.dp && fontScale <= 1.3f
+        val showInlineActions = maxWidth >= 285.dp && fontScale <= 1.3f
         HomeCircuitBackdrop(phase, Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -60,7 +62,7 @@ fun WorkbenchHero(asset: ComponentAsset?, explore: () -> Unit) {
                     }, framed = false)
                 }
             }
-            if (LocalDensity.current.fontScale <= 1.3f && maxWidth >= 285.dp) {
+            if (showInlineActions) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WorkbenchHeroButton(explore)
                     ReferenceStatus("Offline ready", online = false, onHero = true)
