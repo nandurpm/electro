@@ -308,58 +308,30 @@ private data class HubCard(
 /**
  * Mockup-style Tools landing page: one large card per category instead of a row of filter chips.
  *
- * @param components Bundled component metadata used only for the optional public card artwork.
  * @param modifier Host-provided insets and layout bounds.
  * @param onSelect Receives a public category key or the converter route.
  * @return Unit after the caller opens the requested tool group.
  */
 @Composable
 fun ToolsHub(
-    components: List<ComponentAsset>,
     modifier: Modifier = Modifier,
     onSelect: (String) -> Unit,
 ) {
-    val cards = remember {
-        listOf(
-            HubCard(
-                "Electrical Calculators",
-                "Power, voltage, current and circuits",
-                "Calculators",
-                "Calculators",
-                "digital_multimeter",
-            ),
-            HubCard(
-                "Electronics",
-                "Parts, AVR and PIC databases",
-                "Electronics",
-                "Data",
-                "axial_resistor",
-            ),
-            HubCard("Pin-outs", "Connectors, ports and interfaces", "Pin-outs", "Pin-outs"),
-            HubCard("Reference", "Tables, charts and resources", "Reference", "Reference"),
-            HubCard("Converters", "Unit conversions", "Converters", "Converters"),
-            HubCard(
-                "Extra Utilities",
-                "Transformer, cable sizing and scientific tools",
-                "Utilities",
-                "Utilities",
-            ),
-        )
-    }
+    val cards = listOf(
+        Triple("Calculators", "Ohm’s law, power, filters and more.", R.drawable.ic_home_calculator) to "Calculators",
+        Triple("Pin-outs", "ICs, MCUs and common connectors.", R.drawable.ic_home_diagram) to "Pin-outs",
+        Triple("Resources", "Formula sheets, charts and reference notes.", R.drawable.ic_home_book) to "Reference",
+        Triple("Data", "Component data and AVR and PIC databases.", R.drawable.ic_database) to "Data",
+        Triple("Unit Converter", "Electrical, electronic and general units.", R.drawable.ic_home_convert) to "Converters",
+        Triple("Extra Utilities", "Transformers, cable sizing and scientific tools.", R.drawable.ic_home_utilities) to "Utilities",
+    )
     LazyColumn(
         modifier,
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(cards, key = { it.title }) { card ->
-            ToolCategoryCard(
-                card.title,
-                card.subtitle,
-                card.badge,
-                components.firstOrNull { it.id == card.imageId },
-            ) {
-                onSelect(card.target)
-            }
+        items(cards, key = { it.first.first }) { (card, target) ->
+            ReferenceShortcut(card.first, card.second, painterResource(card.third)) { onSelect(target) }
         }
     }
 }

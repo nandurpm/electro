@@ -34,7 +34,7 @@ class DesignPreviewTests {
         ui.waitUntil(30000) {
             ui.onAllNodesWithText("Electro").fetchSemanticsNodes().isNotEmpty()
         }
-        ui.onNodeWithText("Electro").performClick()
+        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
     }
 
     /**
@@ -100,11 +100,13 @@ class DesignPreviewTests {
         theme(false)
         ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         save("home")
-        ui.onNodeWithText("Electro").performClick()
+        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         save("tools")
         ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         theme(true)
         save("light")
+        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        save("electro-reference-light")
         ui.onNode(hasText("CircuitScope") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         save("circuitscope-browse")
         ui.onNodeWithText("Profile").performClick()
@@ -169,8 +171,7 @@ class DesignPreviewTests {
     fun animatedHomePreview() {
         ready()
         theme(false)
-        ui.onNodeWithText("Electro").performClick()
-        ui.onNodeWithText("Electro overview").performClick()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.mainClock.autoAdvance = false
         for (frame in 0 until 64) save("home-motion-%02d".format(frame), 125)
         ui.mainClock.autoAdvance = true
