@@ -236,10 +236,10 @@ def check(serial, baseline, candidate, code, *, rehearsal=False):
         screen = Screen(serial, Path(directory) / "window.xml")
         try:
             uid = install(serial, baseline, BASELINE_CODE)
-            screen.appearance(BASELINE_HOME, "public 4.7.1 home")
+            screen.appearance(BASELINE_HOME, "public 4.7.2 home")
             screen.tap("Dark")
             screen.wait(lambda ns: selected(ns, "Dark"), "Dark selected on baseline")
-            screen.appearance(BASELINE_HOME, "public 4.7.1 home")
+            screen.appearance(BASELINE_HOME, "public 4.7.2 home")
             screen.wait(lambda ns: selected(ns, "Dark"), "Dark retained after baseline restart")
             install(serial, candidate, code, uid)
             if rehearsal:

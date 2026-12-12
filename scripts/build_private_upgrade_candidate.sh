@@ -18,8 +18,8 @@ import re
 p = Path('app/build.gradle.kts')
 s = p.read_text()
 for pattern, replacement in [
-    (r'^([ \t]*versionCode[ \t]*=[ \t]*)37[ \t]*$', r'\g<1>38'),
-    (r'^([ \t]*versionName[ \t]*=[ \t]*)"4\.7\.1"[ \t]*$', r'\g<1>"4.7.2"'),
+    (r'^([ \t]*versionCode[ \t]*=[ \t]*)38[ \t]*$', r'\g<1>39'),
+    (r'^([ \t]*versionName[ \t]*=[ \t]*)"4\.7\.2"[ \t]*$', r'\g<1>"4.7.3"'),
 ]:
     s, count = re.subn(pattern, replacement, s, flags=re.M)
     if count != 1:

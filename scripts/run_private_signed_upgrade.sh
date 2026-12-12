@@ -95,7 +95,7 @@ PY
 
 install_release "$baseline"
 before=$(package_entry)
-[[ "$before" =~ ^package:com\.electrokit\.app[[:space:]]+uid:[0-9]+$ && "$(installed_code)" == 37 ]] ||
+[[ "$before" =~ ^package:com\.electrokit\.app[[:space:]]+uid:[0-9]+$ && "$(installed_code)" == 38 ]] ||
   fail 'installed baseline identity or version is wrong'
 launch_cold
 pause 'Seed the demo fixture: system Dark, app Light, favorite Ohm’s Law, and save 17 V / 2000 Ω (8.5 mA / 144.5 mW). Return to Home.'
