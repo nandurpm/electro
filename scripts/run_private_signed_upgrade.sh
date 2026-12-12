@@ -74,7 +74,7 @@ capture() {
 }
 capture_stage() {
   local phase=$1
-  capture "$phase" home 'Show the Home dashboard.'
+  capture "$phase" home 'Show the default landing page.'
   capture "$phase" appearance 'Show the expanded Appearance setting and selected theme.'
   capture "$phase" favorites 'Show Favorites with the Ohm’s Law item.'
   capture "$phase" history 'Show Saved calculations with the Ohm’s Law result.'
@@ -95,10 +95,10 @@ PY
 
 install_release "$baseline"
 before=$(package_entry)
-[[ "$before" =~ ^package:com\.electrokit\.app[[:space:]]+uid:[0-9]+$ && "$(installed_code)" == 38 ]] ||
+[[ "$before" =~ ^package:com\.electrokit\.app[[:space:]]+uid:[0-9]+$ && "$(installed_code)" == 39 ]] ||
   fail 'installed baseline identity or version is wrong'
 launch_cold
-pause 'Seed the demo fixture: system Dark, app Light, favorite Ohm’s Law, and save 17 V / 2000 Ω (8.5 mA / 144.5 mW). Return to Home.'
+pause 'Seed the demo fixture: system Dark, app Light, favorite Ohm’s Law, and save 17 V / 2000 Ω (8.5 mA / 144.5 mW). Return to the default landing page.'
 launch_cold
 capture_stage before
 verify_baseline_ui
