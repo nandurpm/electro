@@ -31,28 +31,27 @@ class WorkbenchUiTests {
         ui.waitUntil(30000) { ui.onAllNodesWithText("Electro").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Workbench starts offline; the online CircuitScope section remains independent. */
+    /** CircuitScope is the native entry point; both offline destinations remain available. */
     @Test
-    fun workbenchIsDefaultAndOnlineCircuitScopeRemainsSeparate() {
+    fun circuitScopeIsDefaultAndOfflineElectroRemainsReachable() {
         ready()
         val nav = hasAnyAncestor(hasTestTag("main_navigation"))
-        val home = hasText("Home") and nav
         val circuitTab = hasText("CircuitScope") and nav
-        ui.onNode(home).assertIsSelected()
-        ui.onNodeWithTag("electro_workbench_home").assertIsDisplayed()
-        ui.onNodeWithText("YOUR POCKET ELECTRONICS LAB").assertIsDisplayed()
-        ui.onNodeWithText("Quick Access").assertIsDisplayed()
-        ui.onNode(circuitTab).performClick()
         ui.onNode(circuitTab).assertIsSelected()
         ui.onNodeWithTag("circuitscope_browse").assertIsDisplayed()
+        ui.onAllNodesWithContentDescription(ui.activity.getString(com.electrokit.app.R.string.logo_description))
+            .assertCountEquals(1)
         ui.onNodeWithText("Component library").assertHasClickAction()
         ui.onNodeWithText("Simulations / ElectroLab").assertHasClickAction()
         ui.onNodeWithText("Ask CircuitScope").assertHasClickAction()
+        ui.onNode(hasText("Workbench") and nav).performClick()
+        ui.onNodeWithTag("electro_workbench_home").assertIsDisplayed()
+        ui.onNodeWithText("YOUR POCKET ELECTRONICS LAB").assertIsDisplayed()
         ui.onNode(hasText("Electro") and nav).performClick()
         ui.onNodeWithText("Calculators").assertExists()
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
-        ui.onNode(home).assertIsSelected()
-        ui.onNodeWithTag("electro_workbench_home").assertIsDisplayed()
+        ui.onNode(circuitTab).assertIsSelected()
+        ui.onNodeWithTag("circuitscope_browse").assertIsDisplayed()
     }
 
     /** Checks an offline home shortcut at 200% text on a narrow display. */
@@ -62,11 +61,12 @@ class WorkbenchUiTests {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
         ui.activityRule.scenario.recreate()
         ready()
+        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         val dashboard = ui.onNodeWithTag("electro_workbench_home")
         dashboard.performScrollToNode(hasText("Learning"))
         ui.onNodeWithText("Learning").performClick()
         ui.onNodeWithText("Lessons").assertIsSelected()
-        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         dashboard.performScrollToNode(hasText("Explore tools"))
         ui.onNodeWithText("Explore tools").performClick()
         ui.onNodeWithText("Calculators").assertExists()
@@ -150,7 +150,7 @@ class WorkbenchUiTests {
         ui.onNodeWithText("Appearance").performClick()
         ui.onNodeWithText("Dark").performClick()
         ui.waitUntil(10000) { !com.electrokit.app.data.StartupTheme.light(ui.activity) }
-        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.mainClock.advanceTimeBy(1000)
         ui.runOnIdle {
             assertEquals(
@@ -222,7 +222,7 @@ class WorkbenchUiTests {
     @Test
     fun dashboardAndToolsSearchFindReferencesAndUtilities() {
         ready()
-        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNode(hasSetTextAction() and hasText("Search")).performTextReplacement("USB port")
         ui.onNode(hasText("USB port") and !hasSetTextAction()).assertExists()
         ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
@@ -241,7 +241,7 @@ class WorkbenchUiTests {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
         ui.activityRule.scenario.recreate()
         ready()
-        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Converters"))
         ui.onNodeWithText("Converters").performClick()
         ui.onNode(hasSetTextAction() and hasText("Value")).assertExists()
@@ -403,7 +403,7 @@ class WorkbenchUiTests {
                     )
             )
             .assertIsSelected()
-        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNodeWithText("Profile").performClick()
         ui.onNodeWithText("Appearance").performClick()
         ui.onNodeWithText("Light").performClick()

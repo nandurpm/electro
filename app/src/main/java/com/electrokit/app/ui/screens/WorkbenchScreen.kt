@@ -129,6 +129,8 @@ fun ComponentImage(
     }
 }
 
+private const val CIRCUITSCOPE_HOME_TAB = 6
+
 /**
  * Five stable destinations wrap the original registry, calculators, databases and engineering
  * routes.
@@ -151,7 +153,7 @@ fun MainScreen(
     settings: () -> Unit,
     onCheckUpdates: () -> Unit = {},
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(CIRCUITSCOPE_HOME_TAB) }
     var circuitPage by rememberSaveable { mutableStateOf<CircuitSection?>(null) }
     var query by rememberSaveable(tab) { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("Calculators") }
@@ -159,8 +161,8 @@ fun MainScreen(
     var hub by rememberSaveable { mutableStateOf(true) }
     var menu by remember { mutableStateOf(false) }
     BackHandler(enabled = detail != null) { detail = null }
-    BackHandler(enabled = detail == null && tab != 0) {
-        tab = 0
+    BackHandler(enabled = detail == null && tab != CIRCUITSCOPE_HOME_TAB) {
+        tab = CIRCUITSCOPE_HOME_TAB
         query = ""
     }
     BackHandler(enabled = detail == null && tab == 1 && !hub) {
@@ -198,9 +200,9 @@ fun MainScreen(
     }
     val publicComponents = components
     val destinations = listOf(
-        0 to stringResource(R.string.circuit_dash_home),
-        6 to stringResource(R.string.app_name),
+        CIRCUITSCOPE_HOME_TAB to stringResource(R.string.app_name),
         1 to stringResource(R.string.electro_tab),
+        0 to stringResource(R.string.circuit_dash_workbench),
         2 to "Learn",
         4 to "Profile",
     )
@@ -262,7 +264,7 @@ fun MainScreen(
                         ReferenceSectionHeading("Electro", "Tools for electrical & electronics", painterResource(R.drawable.ic_home_bolt), online = false)
                     }
                 }
-                if (tab != 4 && tab != 6 && !(tab == 1 && category == "Data" && !hub))
+                if (tab != 4 && tab != CIRCUITSCOPE_HOME_TAB && !(tab == 1 && category == "Data" && !hub))
                     Search(query, { query = it }, shape = RoundedCornerShape(28.dp))
             }
         },
@@ -305,11 +307,11 @@ fun MainScreen(
                                 )
                                 .padding(horizontal = 16.dp, vertical = 4.dp)
                         ) {
-                            if (i in setOf(1, 2, 6))
+                            if (i in setOf(1, 2, CIRCUITSCOPE_HOME_TAB))
                                 Icon(
                                     painterResource(when (i) {
                                         1 -> R.drawable.ic_home_bolt
-                                        6 -> R.drawable.ic_launcher
+                                        CIRCUITSCOPE_HOME_TAB -> R.drawable.ic_launcher
                                         else -> R.drawable.ic_home_book
                                     }),
                                     null,
@@ -332,7 +334,7 @@ fun MainScreen(
                             minLines = if (LocalDensity.current.fontScale > 1.3f) 2 else 1,
                             // Keep the brand label intact on narrow displays without overriding large-text settings.
                             fontSize = if (
-                                i == 6 && LocalConfiguration.current.screenWidthDp < 380 &&
+                                i == CIRCUITSCOPE_HOME_TAB && LocalConfiguration.current.screenWidthDp < 380 &&
                                     LocalDensity.current.fontScale <= 1.3f
                             ) 9.sp else 11.sp,
                             lineHeight = 14.sp,
@@ -345,7 +347,7 @@ fun MainScreen(
     ) { padding ->
         val body = Modifier.padding(padding).fillMaxSize()
         when (tab) {
-            6 -> {
+            CIRCUITSCOPE_HOME_TAB -> {
                 val page = circuitPage
                 if (page != null) {
                     CircuitScopeEmbeddedPage(page, { circuitPage = null }, body)
