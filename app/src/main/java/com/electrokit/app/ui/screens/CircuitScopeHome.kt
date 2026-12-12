@@ -125,7 +125,14 @@ internal fun CircuitScopeBrowse(modifier: Modifier, onOpen: (CircuitSection) -> 
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item { ReferenceSectionHeading("CircuitScope", "Explore engineering", painterResource(R.drawable.ic_home_globe), online = true) }
+            item {
+                Text(
+                    stringResource(R.string.circuit_home_explore),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
             listOf(
                 CircuitSection.COMPONENTS to R.drawable.ic_home_chip,
                 CircuitSection.LAB to R.drawable.ic_home_lab,
@@ -160,6 +167,15 @@ internal fun CircuitScopeBrowse(modifier: Modifier, onOpen: (CircuitSection) -> 
     }
 }
 
+// The native app bar owns branding; retain breadcrumbs, lesson navigation, and accessibility content.
+private val CIRCUITSCOPE_EMBED_CHROME = """
+    (() => {
+        if (location.origin !== 'https://circuitscope.pages.dev') return;
+        const header = document.querySelector('body > header.shell.top');
+        if (header) header.style.setProperty('display', 'none', 'important');
+    })()
+""".trimIndent()
+
 // The trusted first-party simulations and Ask need scripts, without file access or a bridge.
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -191,12 +207,6 @@ internal fun CircuitScopeEmbeddedPage(section: CircuitSection, close: () -> Unit
         )
     }
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton({ close() }) { Text(stringResource(R.string.circuit_dash_back)) }
-        }
-        Text(stringResource(section.title), Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-            .semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         if (busy && !unavailable) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (unavailable) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -239,7 +249,12 @@ internal fun CircuitScopeEmbeddedPage(section: CircuitSection, close: () -> Unit
                                     unavailable = true
                                 } else busy = true
                             }
-                            override fun onPageFinished(webView: WebView, url: String) { busy = false }
+                            override fun onPageFinished(webView: WebView, url: String) {
+                                if (isCircuitScopeUrl(url) && webView.url?.let(::isCircuitScopeUrl) == true) {
+                                    webView.evaluateJavascript(CIRCUITSCOPE_EMBED_CHROME, null)
+                                }
+                                busy = false
+                            }
                             override fun onReceivedError(webView: WebView, request: WebResourceRequest, error: WebResourceError) {
                                 if (request.isForMainFrame) { busy = false; unavailable = true }
                             }

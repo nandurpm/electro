@@ -27,7 +27,8 @@
     <string name="circuit_external_open_failed">Could not open this link. You can copy it instead.</string>
     <string name="circuit_external_copy_failed">Could not copy this link.</string>
     <string name="circuit_external_copied">Link copied</string>
-    <string name="circuit_dash_home">Home</string>
+    <string name="circuit_dash_workbench">Workbench</string>
+    <string name="circuit_home_explore">Explore engineering</string>
     <string name="circuit_dash_browse">CircuitScope library</string>
     <string name="circuit_dash_ask">Ask or search CircuitScope</string>
     <string name="circuit_dash_feature_label">FEATURED CIRCUIT</string>
@@ -43,5 +44,4 @@
     <string name="circuit_dash_tools">Offline tools</string>
     <string name="circuit_dash_electro">Calculators, pinouts and more</string>
     <string name="circuit_dash_favorites">Favorites</string>
-    <string name="circuit_dash_back">Back to CircuitScope</string>
 </resources>
