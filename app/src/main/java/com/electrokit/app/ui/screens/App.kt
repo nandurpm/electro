@@ -280,6 +280,7 @@ fun ElectroApp(vm: AppViewModel, prefs: PreferencesState, onCheckUpdates: () -> 
  * @param title Visible calculator title used to select the intended test route.
  * @param back Caller-owned back-navigation callback.
  * @param brand True adds the original ElectroKit motif beside the title.
+ * @param dashboard Uses themed surface colors for the primary dashboard.
  * @param actions Child toolbar actions; large-font layout may put them below the title.
  * @return Unit; rendering effects and state changes are delivered through callbacks or observable
  *   state. Rendering/callback failures propagate; recoverable persistence failures belong to the
@@ -290,11 +291,14 @@ fun Bar(
     title: String,
     back: (() -> Unit)? = null,
     brand: Boolean = false,
+    dashboard: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val scale = LocalDensity.current.fontScale
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
-        BoxWithConstraints(Modifier.fillMaxWidth().background(BrandNavy)) {
+    val foreground = if (dashboard) MaterialTheme.colorScheme.onSurface else TopBarText
+    val background = if (dashboard) MaterialTheme.colorScheme.surface else BrandNavy
+    CompositionLocalProvider(LocalContentColor provides foreground) {
+        BoxWithConstraints(Modifier.fillMaxWidth().background(background)) {
             val split = (!brand && maxWidth < 380.dp) || maxWidth < 320.dp || scale > 1.3f
             Column {
                 Row(
@@ -322,7 +326,7 @@ fun Bar(
                             Text(
                                 title,
                                 modifier = Modifier.semantics { heading() },
-                                color = TopBarText,
+                                color = foreground,
                                 style =
                                     if (brand) MaterialTheme.typography.titleLarge
                                     else MaterialTheme.typography.titleMedium,
@@ -330,7 +334,7 @@ fun Bar(
                             if (brand)
                                 Text(
                                     stringResource(R.string.app_subtitle),
-                                    color = TopBarText,
+                                    color = foreground,
                                     style = MaterialTheme.typography.labelSmall,
                                 )
                         }
