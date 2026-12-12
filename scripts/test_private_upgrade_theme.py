@@ -91,8 +91,8 @@ class PrivateUpgradeTests(unittest.TestCase):
             upgrade.check("emulator-5554", "base.apk", "new.apk", 39)
         screen.tap.assert_called_once_with("Dark")
         self.assertEqual([call.args for call in screen.appearance.call_args_list],
-                         [(("CircuitScope", "Home", "Electro", "Learn electronics with CircuitScope"), "public 4.7.2 home"),
-                          (("CircuitScope", "Home", "Electro", "Learn electronics with CircuitScope"), "public 4.7.2 home"),
+                         [(("CircuitScope", "Electro", "Favorites", "Learn electronics with CircuitScope"), "public 4.7.2 home"),
+                          (("CircuitScope", "Electro", "Favorites", "Learn electronics with CircuitScope"), "public 4.7.2 home"),
                           (("CircuitScope", "Home", "Electro", "YOUR POCKET ELECTRONICS LAB", "Explore tools"),
                            "integrated CircuitScope home")])
         self.assertEqual([call.args for call in install.call_args_list],
