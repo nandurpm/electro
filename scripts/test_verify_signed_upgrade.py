@@ -25,9 +25,9 @@ class VerifySignedUpgradeTest(unittest.TestCase):
         self.next = self.root / "candidate.apk"
         self.base.write_bytes(b"synthetic original")
         self.next.write_bytes(b"synthetic upgrade")
-        self.good = [badging("4.7.2", 38), signer(), badging("4.7.3", 39), signer()]
+        self.good = [badging("4.7.3", 39), signer(), badging("4.7.4", 40), signer()]
 
-    def call(self, results=None, name="4.7.3", code=39, digest=preflight.BASELINE_SHA256):
+    def call(self, results=None, name="4.7.4", code=40, digest=preflight.BASELINE_SHA256):
         with patch.object(preflight, "apk_sha256", return_value=digest), \
                 patch.object(preflight, "tool_output", side_effect=results or self.good) as android:
             preflight.verify(self.base, self.next, self.root, name, code)
@@ -42,20 +42,20 @@ class VerifySignedUpgradeTest(unittest.TestCase):
         with patch.object(preflight, "apk_sha256", return_value="0" * 64), \
                 patch.object(preflight, "tool_output") as android:
             with self.assertRaisesRegex(preflight.VerificationError, "checksum"):
-                preflight.verify(self.base, self.next, self.root, "4.7.3", 39)
+                preflight.verify(self.base, self.next, self.root, "4.7.4", 40)
             android.assert_not_called()
 
     def test_wrong_candidate_package(self):
         with self.assertRaisesRegex(preflight.VerificationError, "identity"):
-            self.call([*self.good[:2], badging("4.7.3", 39, "example.wrong"), signer()])
+            self.call([*self.good[:2], badging("4.7.4", 40, "example.wrong"), signer()])
 
     def test_stale_code(self):
         with self.assertRaisesRegex(preflight.VerificationError, "higher"):
-            self.call(code=38)
+            self.call(code=39)
 
     def test_stale_name(self):
         with self.assertRaisesRegex(preflight.VerificationError, "newer"):
-            self.call(name="4.7.2")
+            self.call(name="4.7.3")
 
     def test_malformed_name(self):
         with self.assertRaisesRegex(preflight.VerificationError, "numeric"):
@@ -75,15 +75,15 @@ class VerifySignedUpgradeTest(unittest.TestCase):
 
     def test_debuggable_rejected(self):
         with self.assertRaisesRegex(preflight.VerificationError, "debuggable"):
-            preflight.parse_badging(badging("4.7.3", 39) + "application-debuggable\n")
+            preflight.parse_badging(badging("4.7.4", 40) + "application-debuggable\n")
 
     def test_duplicate_metadata_rejected(self):
         with self.assertRaisesRegex(preflight.VerificationError, "ambiguous"):
-            preflight.parse_badging(badging("4.7.3", 39).rstrip() + " versionCode='40'")
+            preflight.parse_badging(badging("4.7.4", 40).rstrip() + " versionCode='41'")
 
     def test_unexpected_version_code_rejected(self):
         with self.assertRaisesRegex(preflight.VerificationError, "identity"):
-            self.call([*self.good[:2], badging("4.7.3", 40), signer()])
+            self.call([*self.good[:2], badging("4.7.4", 41), signer()])
 
     def test_failed_android_tool_output_not_propagated(self):
         with patch.object(preflight.subprocess, "run",

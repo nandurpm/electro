@@ -78,7 +78,7 @@ class PrivateUpgradeTests(unittest.TestCase):
     def test_rehearsal_rejects_a_different_apk_without_adb(self):
         with patch.object(upgrade, "run") as run:
             with self.assertRaisesRegex(upgrade.CheckError, "unchanged public baseline"):
-                upgrade.check("emulator-5554", "base.apk", "new.apk", 38, rehearsal=True)
+                upgrade.check("emulator-5554", "base.apk", "new.apk", 39, rehearsal=True)
         run.assert_not_called()
 
     def test_only_seeds_theme_before_replacement(self):
@@ -88,16 +88,16 @@ class PrivateUpgradeTests(unittest.TestCase):
              patch.object(upgrade, "identity", return_value=[]), \
              patch.object(upgrade, "offline"), \
              patch.object(upgrade, "install", return_value="7") as install:
-            upgrade.check("emulator-5554", "base.apk", "new.apk", 39)
+            upgrade.check("emulator-5554", "base.apk", "new.apk", 40)
         screen.tap.assert_called_once_with("Dark")
         self.assertEqual([call.args for call in screen.appearance.call_args_list],
-                         [(("CircuitScope", "Electro", "Favorites", "Learn electronics with CircuitScope"), "public 4.7.2 home"),
-                          (("CircuitScope", "Electro", "Favorites", "Learn electronics with CircuitScope"), "public 4.7.2 home"),
-                          (("CircuitScope", "Home", "Electro", "YOUR POCKET ELECTRONICS LAB", "Explore tools"),
+                         [(("CircuitScope", "Home", "Electro", "YOUR POCKET ELECTRONICS LAB", "Explore tools"), "public 4.7.3 home"),
+                          (("CircuitScope", "Home", "Electro", "YOUR POCKET ELECTRONICS LAB", "Explore tools"), "public 4.7.3 home"),
+                          (("CircuitScope", "Electro", "Explore engineering", "Component library"),
                            "integrated CircuitScope home")])
         self.assertEqual([call.args for call in install.call_args_list],
-                         [("emulator-5554", "base.apk", 38),
-                          ("emulator-5554", "new.apk", 39, "7")])
+                         [("emulator-5554", "base.apk", 39),
+                          ("emulator-5554", "new.apk", 40, "7")])
 
 
 if __name__ == "__main__":
