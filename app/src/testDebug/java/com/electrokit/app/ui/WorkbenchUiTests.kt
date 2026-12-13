@@ -28,30 +28,33 @@ class WorkbenchUiTests {
      *   readiness.
      */
     private fun ready() {
-        ui.waitUntil(30000) { ui.onAllNodesWithText("Electro").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(30000) { ui.onAllNodesWithTag("main_navigation").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** CircuitScope is the native entry point; both offline destinations remain available. */
+    /** The website opens on Home; the native website bar and offline destinations remain available. */
     @Test
-    fun circuitScopeIsDefaultAndOfflineElectroRemainsReachable() {
+    fun circuitScopeWebsiteIsDefaultAndOfflineDestinationsRemainReachable() {
         ready()
         val nav = hasAnyAncestor(hasTestTag("main_navigation"))
-        val circuitTab = hasText("CircuitScope") and nav
-        ui.onNode(circuitTab).assertIsSelected()
-        ui.onNodeWithTag("circuitscope_browse").assertIsDisplayed()
+        val homeTab = hasText("Home") and nav
+        ui.onNode(homeTab).assertIsSelected()
+        ui.onNodeWithTag("circuitscope_top_navigation").assertIsDisplayed()
+        ui.onNodeWithTag("circuitscope_embedded").assertIsDisplayed()
         ui.onAllNodesWithContentDescription(ui.activity.getString(com.electrokit.app.R.string.logo_description))
             .assertCountEquals(1)
         ui.onNodeWithText("Component library").assertHasClickAction()
-        ui.onNodeWithText("Simulations / ElectroLab").assertHasClickAction()
-        ui.onNodeWithText("Ask CircuitScope").assertHasClickAction()
-        ui.onNode(hasText("Workbench") and nav).performClick()
+        ui.onNodeWithText("ElectroLab").assertHasClickAction()
+        ui.onNodeWithText("Ask").assertHasClickAction()
+        ui.onNodeWithText("Component library").performClick()
+        ui.onNodeWithText("Component library").assertIsSelected()
+        ui.onNode(hasText("Explore") and nav).performClick()
         ui.onNodeWithTag("electro_workbench_home").assertIsDisplayed()
         ui.onNodeWithText("YOUR POCKET ELECTRONICS LAB").assertIsDisplayed()
-        ui.onNode(hasText("Electro") and nav).performClick()
+        ui.onNode(hasText("Tools") and nav).performClick()
         ui.onNodeWithText("Calculators").assertExists()
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
-        ui.onNode(circuitTab).assertIsSelected()
-        ui.onNodeWithTag("circuitscope_browse").assertIsDisplayed()
+        ui.onNode(homeTab).assertIsSelected()
+        ui.onNodeWithTag("circuitscope_top_navigation").assertIsDisplayed()
     }
 
     /** Checks an offline home shortcut at 200% text on a narrow display. */
@@ -61,12 +64,12 @@ class WorkbenchUiTests {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
         ui.activityRule.scenario.recreate()
         ready()
-        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         val dashboard = ui.onNodeWithTag("electro_workbench_home")
         dashboard.performScrollToNode(hasText("Learning"))
         ui.onNodeWithText("Learning").performClick()
         ui.onNodeWithText("Lessons").assertIsSelected()
-        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         dashboard.performScrollToNode(hasText("Explore tools"))
         ui.onNodeWithText("Explore tools").performClick()
         ui.onNodeWithText("Calculators").assertExists()
@@ -79,7 +82,7 @@ class WorkbenchUiTests {
     @Test
     fun utilityCalculationAndAndroidBack() {
         ready()
-        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNodeWithText("Extra Utilities").performClick()
         ui.onNodeWithText("Ideal transformer").performClick()
         ui.onNode(hasSetTextAction() and hasText("Primary voltage (V)"))
@@ -99,7 +102,7 @@ class WorkbenchUiTests {
     @Test
     fun unitConverterNativeWorkflow() {
         ready()
-        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNodeWithText("Extra Utilities").performClick()
         ui.onNodeWithText("Unit converter").performClick()
         ui.onNode(hasSetTextAction() and hasText("Value")).performTextReplacement("3.3")
@@ -150,7 +153,7 @@ class WorkbenchUiTests {
         ui.onNodeWithText("Appearance").performClick()
         ui.onNodeWithText("Dark").performClick()
         ui.waitUntil(10000) { !com.electrokit.app.data.StartupTheme.light(ui.activity) }
-        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.mainClock.advanceTimeBy(1000)
         ui.runOnIdle {
             assertEquals(
@@ -178,7 +181,7 @@ class WorkbenchUiTests {
     @Test
     fun invalidUtilityCannotBeSavedAsCalculation() {
         ready()
-        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNodeWithText("Extra Utilities").performClick()
         ui.onNodeWithText("Ideal transformer").performClick()
         ui.onNodeWithText("Reset").performScrollTo().performClick()
@@ -207,7 +210,7 @@ class WorkbenchUiTests {
     @Test
     fun converterSwapAndInvalidCopyState() {
         ready()
-        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNodeWithText("Unit Converter").performClick()
         ui.onNodeWithText("Copy conversion").assertIsNotEnabled()
         ui.onNode(hasSetTextAction() and hasText("Value")).performTextReplacement("2")
@@ -222,10 +225,10 @@ class WorkbenchUiTests {
     @Test
     fun dashboardAndToolsSearchFindReferencesAndUtilities() {
         ready()
-        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNode(hasSetTextAction() and hasText("Search")).performTextReplacement("USB port")
         ui.onNode(hasText("USB port") and !hasSetTextAction()).assertExists()
-        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNode(hasSetTextAction() and hasText("Search"))
             .performTextReplacement("Ideal transformer")
         ui.onNode(hasText("Ideal transformer") and !hasSetTextAction()).performClick()
@@ -241,12 +244,12 @@ class WorkbenchUiTests {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
         ui.activityRule.scenario.recreate()
         ready()
-        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Converters"))
         ui.onNodeWithText("Converters").performClick()
         ui.onNode(hasSetTextAction() and hasText("Value")).assertExists()
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
-        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Extra Utilities"))
         ui.onNodeWithText("Extra Utilities").performClick()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Ideal transformer"))
@@ -298,7 +301,7 @@ class WorkbenchUiTests {
     @Test
     fun databaseComparisonUsesBundledSpecifications() {
         ready()
-        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNodeWithText("Data").performClick()
         ui.onNodeWithText("Parts Finder").performClick()
         ui.onAllNodes(isToggleable())[0].performClick()
@@ -403,7 +406,7 @@ class WorkbenchUiTests {
                     )
             )
             .assertIsSelected()
-        ui.onNode(hasText("Workbench") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNodeWithText("Profile").performClick()
         ui.onNodeWithText("Appearance").performClick()
         ui.onNodeWithText("Light").performClick()
@@ -448,7 +451,7 @@ class WorkbenchUiTests {
     @Test
     fun invalidCalculatorCannotBeSavedOrCopied() {
         ready()
-        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNode(hasSetTextAction() and hasText("Search")).performTextReplacement("Ohm’s Law")
         ui.onNode(hasText("Ohm’s Law") and !hasSetTextAction()).performClick()
         ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().forEachIndexed { index, _ ->

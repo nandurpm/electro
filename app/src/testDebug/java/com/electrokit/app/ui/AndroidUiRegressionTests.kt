@@ -31,8 +31,8 @@ class AndroidUiRegressionTests {
      *   while enabled.
      */
     private fun ready() {
-        ui.waitUntil(30_000) { ui.onAllNodesWithText("Electro").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.waitUntil(30_000) { ui.onAllNodesWithTag("main_navigation").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
     }
 
     /**
@@ -318,7 +318,7 @@ class AndroidUiRegressionTests {
         kotlinx.coroutines.runBlocking { repository.loadAssets() }
         var opened = 0
         for (tab in listOf("CALCULATORS", "PIN-OUTS", "RESOURCES")) {
-            ui.onNode(hasText("Electro") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+            ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
             ui.onNodeWithText(
                     mapOf(
                             "CALCULATORS" to "Calculators",
