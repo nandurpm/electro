@@ -10,9 +10,12 @@ from pathlib import Path
 
 PACKAGE = "com.electrokit.app"
 OHMS = "Ohm's Law"
-# Exact readiness markers observed by the public baseline and current CI smoke checks.
+# Exact readiness markers observed in the public baseline and current offline integrated home.
 BASELINE_HOME = ("CircuitScope", "Home", "Electro", "YOUR POCKET ELECTRONICS LAB", "Explore tools")
-INTEGRATED_HOME = ("CircuitScope", "Electro", "Explore engineering", "Component library")
+INTEGRATED_HOME = (
+    "CircuitScope", "Home", "Component library", "Retry", "Open Electro tools",
+    "Read offline lessons", "Tools", "Explore",
+)
 MAX_SNAPSHOT = 512 * 1024
 RESULT_CURRENT = re.compile(r"(?<![\d.])8\.5\s*mA(?!\w)")
 RESULT_POWER = re.compile(r"(?<![\d.])144\.5\s*mW(?!\w)")
