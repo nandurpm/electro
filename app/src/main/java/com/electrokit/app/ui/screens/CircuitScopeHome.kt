@@ -10,7 +10,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -167,6 +169,41 @@ internal fun CircuitScopeBrowse(modifier: Modifier, onOpen: (CircuitSection) -> 
     }
 }
 
+/** Persistent native navigation for the first-party website embedded on the Home destination. */
+@Composable
+internal fun CircuitScopeWebsiteNavigation(
+    selected: CircuitSection,
+    onSelect: (CircuitSection) -> Unit,
+) {
+    val sections = listOf(
+        Triple(CircuitSection.SITE, R.string.circuit_nav_home, R.drawable.ic_home_globe),
+        Triple(CircuitSection.COMPONENTS, R.string.circuit_components_title, R.drawable.ic_home_chip),
+        Triple(CircuitSection.LAB, R.string.circuit_nav_electrolab, R.drawable.ic_home_lab),
+        Triple(CircuitSection.ASK, R.string.circuit_nav_ask, R.drawable.ic_home_chat),
+    )
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(
+            Modifier.fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .testTag("circuitscope_top_navigation"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            sections.forEach { (section, label, icon) ->
+                FilterChip(
+                    selected = selected == section,
+                    onClick = { onSelect(section) },
+                    label = { Text(stringResource(label), maxLines = 1) },
+                    leadingIcon = {
+                        Icon(painterResource(icon), null, Modifier.size(18.dp))
+                    },
+                )
+            }
+        }
+    }
+}
+
 // The native app bar owns branding; retain breadcrumbs, lesson navigation, and accessibility content.
 private val CIRCUITSCOPE_EMBED_CHROME = """
     (() => {
@@ -179,7 +216,13 @@ private val CIRCUITSCOPE_EMBED_CHROME = """
 // The trusted first-party simulations and Ask need scripts, without file access or a bridge.
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-internal fun CircuitScopeEmbeddedPage(section: CircuitSection, close: () -> Unit, modifier: Modifier) {
+internal fun CircuitScopeEmbeddedPage(
+    section: CircuitSection,
+    close: () -> Unit,
+    modifier: Modifier,
+    onOpenTools: () -> Unit,
+    onOpenLearn: () -> Unit,
+) {
     var view by remember(section) { mutableStateOf<WebView?>(null) }
     var busy by remember(section) { mutableStateOf(true) }
     var unavailable by remember(section) { mutableStateOf(false) }
@@ -209,10 +252,22 @@ internal fun CircuitScopeEmbeddedPage(section: CircuitSection, close: () -> Unit
     Column(modifier) {
         if (busy && !unavailable) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (unavailable) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.fillMaxSize().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            ) {
                 Text(stringResource(R.string.circuit_offline_message))
-                Button({ unavailable = false; busy = true; attempt++ }) {
+                Button(
+                    onClick = { unavailable = false; busy = true; attempt++ },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text(stringResource(R.string.ui_retry))
+                }
+                OutlinedButton(onOpenTools, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.circuit_offline_tools))
+                }
+                OutlinedButton(onOpenLearn, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.circuit_offline_lessons))
                 }
             }
         } else key(section, attempt) {

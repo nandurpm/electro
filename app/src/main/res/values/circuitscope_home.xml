@@ -1,4 +1,11 @@
 <resources>
+    <string name="circuit_nav_home">Home</string>
+    <string name="circuit_nav_explore">Explore</string>
+    <string name="circuit_nav_tools">Tools</string>
+    <string name="circuit_nav_learn">Learn</string>
+    <string name="circuit_nav_profile">Profile</string>
+    <string name="circuit_nav_electrolab">ElectroLab</string>
+    <string name="circuit_nav_ask">Ask</string>
     <string name="electro_tab">Electro</string>
     <string name="electro_overview">Electro overview</string>
     <string name="circuit_home_title">Learn electronics with CircuitScope</string>
