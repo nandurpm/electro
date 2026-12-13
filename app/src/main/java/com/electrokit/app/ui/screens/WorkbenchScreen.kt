@@ -11,7 +11,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -26,13 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -154,7 +150,7 @@ fun MainScreen(
     onCheckUpdates: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableIntStateOf(CIRCUITSCOPE_HOME_TAB) }
-    var circuitPage by rememberSaveable { mutableStateOf<CircuitSection?>(null) }
+    var circuitPage by rememberSaveable { mutableStateOf<CircuitSection?>(CircuitSection.SITE) }
     var query by rememberSaveable(tab) { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("Calculators") }
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
@@ -163,6 +159,7 @@ fun MainScreen(
     BackHandler(enabled = detail != null) { detail = null }
     BackHandler(enabled = detail == null && tab != CIRCUITSCOPE_HOME_TAB) {
         tab = CIRCUITSCOPE_HOME_TAB
+        circuitPage = CircuitSection.SITE
         query = ""
     }
     BackHandler(enabled = detail == null && tab == 1 && !hub) {
@@ -200,11 +197,11 @@ fun MainScreen(
     }
     val publicComponents = components
     val destinations = listOf(
-        CIRCUITSCOPE_HOME_TAB to stringResource(R.string.app_name),
-        1 to stringResource(R.string.electro_tab),
-        0 to stringResource(R.string.circuit_dash_workbench),
-        2 to "Learn",
-        4 to "Profile",
+        CIRCUITSCOPE_HOME_TAB to stringResource(R.string.circuit_nav_home),
+        0 to stringResource(R.string.circuit_nav_explore),
+        1 to stringResource(R.string.circuit_nav_tools),
+        2 to stringResource(R.string.circuit_nav_learn),
+        4 to stringResource(R.string.circuit_nav_profile),
     )
     val component = components.firstOrNull { detail == "component:${it.id}" }
     val lesson = learningPages.firstOrNull { detail == "learn:${it.id}" }
@@ -259,6 +256,12 @@ fun MainScreen(
                         )
                     }
                 }
+                if (tab == CIRCUITSCOPE_HOME_TAB && circuitPage != null) {
+                    CircuitScopeWebsiteNavigation(
+                        selected = circuitPage ?: CircuitSection.SITE,
+                        onSelect = { circuitPage = it },
+                    )
+                }
                 if (tab == 1 && hub) {
                     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
                         ReferenceSectionHeading("Electro", "Tools for electrical & electronics", painterResource(R.drawable.ic_home_bolt), online = false)
@@ -270,77 +273,47 @@ fun MainScreen(
         },
         bottomBar = {
             NavigationBar(
-                Modifier.testTag("main_navigation")
-                    .height(
-                        (64f + 64f * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)).dp
-                    ),
+                Modifier.testTag("main_navigation"),
                 windowInsets = WindowInsets(0, 0, 0, 0),
+                tonalElevation = 3.dp,
             ) {
                 destinations.forEach { (i, name) ->
                     val selected = tab == i
-                    Column(
-                        Modifier.weight(1f)
-                            .fillMaxHeight()
-                            .selectable(
-                                selected = selected,
-                                role = Role.Tab,
-                                onClick = {
-                                    tab = i
-                                    circuitPage = null
-                                    query = ""
-                                    if (i == 1) {
-                                        category = "Calculators"
-                                        hub = true
-                                    }
-                                    if (i == 2) category = "Components"
-                                },
-                            )
-                            .padding(horizontal = 2.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Box(
-                            Modifier.clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    if (selected) MaterialTheme.colorScheme.primaryContainer
-                                    else Color.Transparent
-                                )
-                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                        ) {
-                            if (i in setOf(1, 2, CIRCUITSCOPE_HOME_TAB))
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            tab = i
+                            circuitPage = if (i == CIRCUITSCOPE_HOME_TAB) CircuitSection.SITE else null
+                            query = ""
+                            if (i == 1) {
+                                category = "Calculators"
+                                hub = true
+                            }
+                            if (i == 2) category = "Components"
+                        },
+                        icon = {
+                            if (i == 4) {
+                                Icon(Icons.Default.Person, contentDescription = null)
+                            } else {
                                 Icon(
-                                    painterResource(when (i) {
-                                        1 -> R.drawable.ic_home_bolt
-                                        CIRCUITSCOPE_HOME_TAB -> R.drawable.ic_launcher
-                                        else -> R.drawable.ic_home_book
-                                    }),
-                                    null,
-                                    Modifier.size(24.dp),
+                                    painterResource(
+                                        when (i) {
+                                            CIRCUITSCOPE_HOME_TAB -> R.drawable.ic_launcher
+                                            0 -> R.drawable.ic_home_chip
+                                            1 -> R.drawable.ic_home_bolt
+                                            else -> R.drawable.ic_home_book
+                                        }
+                                    ),
+                                    contentDescription = null,
                                 )
-                            else
-                                Icon(
-                                    when (i) {
-                                        0 -> Icons.Default.Home
-                                        else -> Icons.Default.Person
-                                    },
-                                    null,
-                                    Modifier.size(24.dp),
-                                )
-                        }
-                        Text(
-                            name,
-                            Modifier.fillMaxWidth(),
-                            maxLines = 2,
-                            minLines = if (LocalDensity.current.fontScale > 1.3f) 2 else 1,
-                            // Keep the brand label intact on narrow displays without overriding large-text settings.
-                            fontSize = if (
-                                i == CIRCUITSCOPE_HOME_TAB && LocalConfiguration.current.screenWidthDp < 380 &&
-                                    LocalDensity.current.fontScale <= 1.3f
-                            ) 9.sp else 11.sp,
-                            lineHeight = 14.sp,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        )
-                    }
+                            }
+                        },
+                        label = { Text(name, maxLines = 1) },
+                        alwaysShowLabel = true,
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                        ),
+                    )
                 }
             }
         },
@@ -350,7 +323,20 @@ fun MainScreen(
             CIRCUITSCOPE_HOME_TAB -> {
                 val page = circuitPage
                 if (page != null) {
-                    CircuitScopeEmbeddedPage(page, { circuitPage = null }, body)
+                    CircuitScopeEmbeddedPage(
+                        section = page,
+                        close = { circuitPage = null },
+                        modifier = body,
+                        onOpenTools = {
+                            tab = 1
+                            category = "Calculators"
+                            hub = true
+                        },
+                        onOpenLearn = {
+                            tab = 2
+                            category = "Lessons"
+                        },
+                    )
                 } else {
                     CircuitScopeBrowse(
                         modifier = body,
