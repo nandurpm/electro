@@ -96,7 +96,7 @@ jobs:
         with:
           name: ELECTRO-debug-and-reports
           path: |
-                        app/build/reports/
+            app/build/reports/
             app/build/test-results/
             app/build/design-previews/
             ${{ runner.temp }}/electro-minified-smoke/*.png
