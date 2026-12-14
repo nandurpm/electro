@@ -225,7 +225,12 @@ class Screen:
         self.wait(lambda ns: all(exact(ns, x) for x in ("Dark", "Light")), "Appearance choices")
 
 
-def check(serial, baseline, candidate, code, *, rehearsal=False):
+def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=False):
+    baseline_code = 40 if baseline_474 else BASELINE_CODE
+    baseline_labels = ("CircuitScope", "Electro", "Explore engineering", "Component library") if baseline_474 else BASELINE_HOME
+    baseline_stage = "public 4.7.4 home" if baseline_474 else "public 4.7.3 home"
+    if baseline_474 and (rehearsal or code <= baseline_code):
+        raise CheckError("4.7.4 baseline requires a newer candidate")
     if rehearsal and (baseline != candidate or code != BASELINE_CODE):
         raise CheckError("Rehearsal must replace the unchanged public baseline only")
     if not re.fullmatch(r"emulator-\d+", serial):
@@ -235,11 +240,11 @@ def check(serial, baseline, candidate, code, *, rehearsal=False):
     with tempfile.TemporaryDirectory(prefix="electro-theme-") as directory:
         screen = Screen(serial, Path(directory) / "window.xml")
         try:
-            uid = install(serial, baseline, BASELINE_CODE)
-            screen.appearance(BASELINE_HOME, "public 4.7.3 home")
+            uid = install(serial, baseline, baseline_code)
+            screen.appearance(baseline_labels, baseline_stage)
             screen.tap("Dark")
             screen.wait(lambda ns: selected(ns, "Dark"), "Dark selected on baseline")
-            screen.appearance(BASELINE_HOME, "public 4.7.3 home")
+            screen.appearance(baseline_labels, baseline_stage)
             screen.wait(lambda ns: selected(ns, "Dark"), "Dark retained after baseline restart")
             install(serial, candidate, code, uid)
             if rehearsal:
@@ -263,6 +268,7 @@ if __name__ == "__main__":
     parser.add_argument("baseline")
     parser.add_argument("candidate")
     parser.add_argument("code", type=int)
+    parser.add_argument("--baseline-474", action="store_true")
     try:
         check(**vars(parser.parse_args()))
     except (CheckError, OSError, subprocess.TimeoutExpired) as exc:
