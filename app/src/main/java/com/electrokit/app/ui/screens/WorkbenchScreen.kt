@@ -12,6 +12,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
@@ -292,23 +294,38 @@ fun MainScreen(
                             if (i == 2) category = "Components"
                         },
                         icon = {
-                            if (i == 4) {
-                                Icon(Icons.Default.Person, contentDescription = null)
+                            if (i == CIRCUITSCOPE_HOME_TAB) {
+                                Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(24.dp))
+                            } else if (i == 4) {
+                                Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(24.dp))
                             } else {
                                 Icon(
                                     painterResource(
                                         when (i) {
-                                            CIRCUITSCOPE_HOME_TAB -> R.drawable.ic_launcher
                                             0 -> R.drawable.ic_home_chip
                                             1 -> R.drawable.ic_home_bolt
                                             else -> R.drawable.ic_home_book
                                         }
                                     ),
                                     contentDescription = null,
+                                    modifier = Modifier.size(24.dp),
                                 )
                             }
                         },
-                        label = { Text(name, maxLines = 1) },
+                        label = {
+                            val labelStyle = LocalTextStyle.current
+                            val labelColor = LocalContentColor.current
+                            BasicText(
+                                text = name,
+                                style = labelStyle.copy(color = labelColor),
+                                maxLines = 1,
+                                autoSize = TextAutoSize.StepBased(
+                                    minFontSize = 8.sp,
+                                    maxFontSize = labelStyle.fontSize,
+                                    stepSize = 0.25.sp,
+                                ),
+                            )
+                        },
                         alwaysShowLabel = true,
                         colors = NavigationBarItemDefaults.colors(
                             indicatorColor = MaterialTheme.colorScheme.secondaryContainer,

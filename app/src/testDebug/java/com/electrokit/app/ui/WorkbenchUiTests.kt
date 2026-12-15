@@ -1,7 +1,9 @@
 package com.electrokit.app.ui
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.electrokit.app.MainActivity
 import org.junit.Assert.*
@@ -64,7 +66,10 @@ class WorkbenchUiTests {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
         ui.activityRule.scenario.recreate()
         ready()
-        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        val nav = hasAnyAncestor(hasTestTag("main_navigation"))
+        assertNavigationLabelsFit(nav)
+        ui.onNode(hasText("Explore") and nav).performClick()
+        assertNavigationLabelsFit(nav)
         val dashboard = ui.onNodeWithTag("electro_workbench_home")
         dashboard.performScrollToNode(hasText("Learning"))
         ui.onNodeWithText("Learning").performClick()
@@ -73,6 +78,17 @@ class WorkbenchUiTests {
         dashboard.performScrollToNode(hasText("Explore tools"))
         ui.onNodeWithText("Explore tools").performClick()
         ui.onNodeWithText("Calculators").assertExists()
+    }
+
+    private fun assertNavigationLabelsFit(nav: SemanticsMatcher) {
+        for (name in listOf("Home", "Explore", "Tools", "Learn", "Profile")) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            ui.onNode(hasText(name) and nav, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val layout = layouts.single()
+            assertFalse("Navigation label clips: $name", layout.hasVisualOverflow)
+            assertEquals("Navigation label is truncated: $name", name.length, layout.getLineEnd(0, visibleEnd = true))
+        }
     }
 
     /**
