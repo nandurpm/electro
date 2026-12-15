@@ -282,7 +282,7 @@ fun MainScreen(
                 modifier =
                     Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
@@ -302,7 +302,7 @@ fun MainScreen(
                         ),
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxSize().selectableGroup().padding(horizontal = 4.dp),
+                        modifier = Modifier.fillMaxSize().selectableGroup(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         destinations.forEach { (i, name) ->
