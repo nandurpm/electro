@@ -225,10 +225,21 @@ class Screen:
         self.wait(lambda ns: all(exact(ns, x) for x in ("Dark", "Light")), "Appearance choices")
 
 
-def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=False):
-    baseline_code = 40 if baseline_474 else BASELINE_CODE
-    baseline_labels = ("CircuitScope", "Electro", "Explore engineering", "Component library") if baseline_474 else BASELINE_HOME
-    baseline_stage = "public 4.7.4 home" if baseline_474 else "public 4.7.3 home"
+def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=False, baseline_475=False):
+    if baseline_474 and baseline_475:
+        raise CheckError("Choose only one public upgrade baseline")
+    baseline_code = 41 if baseline_475 else 40 if baseline_474 else BASELINE_CODE
+    if baseline_475:
+        baseline_labels = INTEGRATED_HOME
+        baseline_stage = "public 4.7.5 home"
+    elif baseline_474:
+        baseline_labels = ("CircuitScope", "Electro", "Explore engineering", "Component library")
+        baseline_stage = "public 4.7.4 home"
+    else:
+        baseline_labels = BASELINE_HOME
+        baseline_stage = "public 4.7.3 home"
+    if baseline_475 and (rehearsal or code <= baseline_code):
+        raise CheckError("4.7.5 baseline requires a newer production candidate")
     if baseline_474 and (rehearsal or code <= baseline_code):
         raise CheckError("4.7.4 baseline requires a newer candidate")
     if rehearsal and (baseline != candidate or code != BASELINE_CODE):
@@ -268,7 +279,9 @@ if __name__ == "__main__":
     parser.add_argument("baseline")
     parser.add_argument("candidate")
     parser.add_argument("code", type=int)
-    parser.add_argument("--baseline-474", action="store_true")
+    baseline_group = parser.add_mutually_exclusive_group()
+    baseline_group.add_argument("--baseline-474", action="store_true")
+    baseline_group.add_argument("--baseline-475", action="store_true")
     try:
         check(**vars(parser.parse_args()))
     except (CheckError, OSError, subprocess.TimeoutExpired) as exc:

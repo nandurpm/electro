@@ -157,17 +157,17 @@ jobs:
       - name: Record current signed release evidence
         run: |
           "$RUNNER_TEMP/electro-python/bin/python" scripts/record_verification.py --apk app/build/outputs/apk/release/app-release.apk --build-log "$RUNNER_TEMP/electro-release-build.log" --variants debug release --require-signed
-      - name: Verify signed v4.7.5 installs over public v4.7.4
+      - name: Verify signed v5.0.0 installs over public v4.7.5
         env:
           RELEASE_TAG: ${{ inputs.release_tag || github.event.client_payload.release_tag || github.ref_name }}
         run: |
           set -euo pipefail
-          if [ "$RELEASE_TAG" != v4.7.5 ]; then exit 0; fi
+          if [ "$RELEASE_TAG" != v5.0.0 ]; then exit 0; fi
           umask 077
-          baseline="$RUNNER_TEMP/electro-public-4.7.4.apk"
+          baseline="$RUNNER_TEMP/electro-public-4.7.5.apk"
           trap 'rm -f "$baseline"' EXIT
-          curl -fsSL --max-time 120 'https://github.com/nandurpm/electro/releases/download/v4.7.4/ELECTRO-4.7.4.apk' -o "$baseline"
-          echo "34dbce11fbdb9c51e0fc33c4df8829876d4f71e7ce7570d7495e6c189e360f62  $baseline" | sha256sum --check --status
+          curl -fsSL --max-time 120 'https://github.com/nandurpm/electro/releases/download/v4.7.5/ELECTRO-4.7.5.apk' -o "$baseline"
+          echo "66b87d75757417678adb3bc705c888cc2b8c2fcff382de8576d2c2b183c8ea9c  $baseline" | sha256sum --check --status
           bash scripts/boot_ci_emulator.sh
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           serial=$(adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2=="device" {print $1}')
@@ -176,7 +176,7 @@ jobs:
           for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
             adb -s "$serial" shell settings put global "$setting" 0
           done
-          python3 scripts/check_private_upgrade_theme.py "$serial" "$baseline" app/build/outputs/apk/release/app-release.apk 41 --baseline-474
+          python3 scripts/check_private_upgrade_theme.py "$serial" "$baseline" app/build/outputs/apk/release/app-release.apk 42 --baseline-475
       - name: Package APK and matching source
         run: |
           set -euo pipefail

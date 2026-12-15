@@ -100,6 +100,32 @@ class PrivateUpgradeTests(unittest.TestCase):
                          [("emulator-5554", "base.apk", 39),
                           ("emulator-5554", "new.apk", 40, "7")])
 
+    def test_public_475_baseline_uses_integrated_home_and_version_code_41(self):
+        screen = MagicMock()
+        with patch.object(upgrade, "Screen", return_value=screen), \
+             patch.object(upgrade, "run", return_value=b"1"), \
+             patch.object(upgrade, "identity", return_value=[]), \
+             patch.object(upgrade, "offline"), \
+             patch.object(upgrade, "install", return_value="7") as install:
+            upgrade.check("emulator-5554", "public-475.apk", "candidate.apk", 42, baseline_475=True)
+        expected_home = upgrade.INTEGRATED_HOME
+        self.assertEqual([call.args for call in screen.appearance.call_args_list],
+                         [(expected_home, "public 4.7.5 home"),
+                          (expected_home, "public 4.7.5 home"),
+                          (expected_home, "integrated CircuitScope home")])
+        self.assertEqual([call.args for call in install.call_args_list],
+                         [("emulator-5554", "public-475.apk", 41),
+                          ("emulator-5554", "candidate.apk", 42, "7")])
+
+    def test_public_475_baseline_rejects_stale_candidate_or_conflicting_baseline(self):
+        with patch.object(upgrade, "run") as run:
+            with self.assertRaisesRegex(upgrade.CheckError, "4.7.5 baseline requires a newer"):
+                upgrade.check("emulator-5554", "base.apk", "candidate.apk", 41, baseline_475=True)
+            with self.assertRaisesRegex(upgrade.CheckError, "Choose only one"):
+                upgrade.check("emulator-5554", "base.apk", "candidate.apk", 42,
+                              baseline_474=True, baseline_475=True)
+        run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
