@@ -11,6 +11,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -31,9 +33,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.electrokit.app.BuildConfig
@@ -274,63 +278,122 @@ fun MainScreen(
             }
         },
         bottomBar = {
-            NavigationBar(
-                Modifier.testTag("main_navigation"),
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                tonalElevation = 3.dp,
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                destinations.forEach { (i, name) ->
-                    val selected = tab == i
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            tab = i
-                            circuitPage = if (i == CIRCUITSCOPE_HOME_TAB) CircuitSection.SITE else null
-                            query = ""
-                            if (i == 1) {
-                                category = "Calculators"
-                                hub = true
-                            }
-                            if (i == 2) category = "Components"
-                        },
-                        icon = {
-                            if (i == CIRCUITSCOPE_HOME_TAB) {
-                                Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(24.dp))
-                            } else if (i == 4) {
-                                Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(24.dp))
-                            } else {
-                                Icon(
-                                    painterResource(
-                                        when (i) {
-                                            0 -> R.drawable.ic_home_chip
-                                            1 -> R.drawable.ic_home_bolt
-                                            else -> R.drawable.ic_home_book
-                                        }
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
+                Surface(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .height(68.dp)
+                            .testTag("main_navigation"),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    tonalElevation = 2.dp,
+                    shadowElevation = 6.dp,
+                    border =
+                        BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        ),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize().selectableGroup(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        destinations.forEach { (i, name) ->
+                            val selected = tab == i
+                            val itemColor =
+                                if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            Column(
+                                modifier =
+                                    Modifier.weight(1f)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .selectable(
+                                            selected = selected,
+                                            onClick = {
+                                                tab = i
+                                                circuitPage =
+                                                    if (i == CIRCUITSCOPE_HOME_TAB) CircuitSection.SITE
+                                                    else null
+                                                query = ""
+                                                if (i == 1) {
+                                                    category = "Calculators"
+                                                    hub = true
+                                                }
+                                                if (i == 2) category = "Components"
+                                            },
+                                            role = Role.Tab,
+                                        ),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Box(
+                                    modifier =
+                                        Modifier.size(width = 44.dp, height = 28.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(
+                                                if (selected) MaterialTheme.colorScheme.secondaryContainer
+                                                else Color.Transparent
+                                            ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (i == CIRCUITSCOPE_HOME_TAB) {
+                                        Icon(
+                                            Icons.Default.Home,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(22.dp),
+                                            tint = itemColor,
+                                        )
+                                    } else if (i == 4) {
+                                        Icon(
+                                            Icons.Default.Person,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(22.dp),
+                                            tint = itemColor,
+                                        )
+                                    } else {
+                                        Icon(
+                                            painterResource(
+                                                when (i) {
+                                                    0 -> R.drawable.ic_home_chip
+                                                    1 -> R.drawable.ic_home_bolt
+                                                    else -> R.drawable.ic_home_book
+                                                }
+                                            ),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(22.dp),
+                                            tint = itemColor,
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                val labelStyle = MaterialTheme.typography.labelSmall
+                                BasicText(
+                                    text = name,
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                                    style =
+                                        labelStyle.copy(
+                                            color = itemColor,
+                                            textAlign = TextAlign.Center,
+                                        ),
+                                    maxLines = 1,
+                                    autoSize =
+                                        TextAutoSize.StepBased(
+                                            minFontSize = 8.sp,
+                                            maxFontSize = labelStyle.fontSize,
+                                            stepSize = 0.25.sp,
+                                        ),
                                 )
                             }
-                        },
-                        label = {
-                            val labelStyle = LocalTextStyle.current
-                            val labelColor = LocalContentColor.current
-                            BasicText(
-                                text = name,
-                                style = labelStyle.copy(color = labelColor),
-                                maxLines = 1,
-                                autoSize = TextAutoSize.StepBased(
-                                    minFontSize = 8.sp,
-                                    maxFontSize = labelStyle.fontSize,
-                                    stepSize = 0.25.sp,
-                                ),
-                            )
-                        },
-                        alwaysShowLabel = true,
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                        ),
-                    )
+                        }
+                    }
                 }
             }
         },

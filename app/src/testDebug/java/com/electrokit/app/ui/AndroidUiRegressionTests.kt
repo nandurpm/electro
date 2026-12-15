@@ -433,10 +433,10 @@ class AndroidUiRegressionTests {
                 .fetchSemanticsNode()
                 .boundsInRoot
         val density = ui.activity.resources.displayMetrics.density
-        // Visible navigation is functional UI; separate blank strips remain regressions.
+        // The floating pill has an intentional 8 dp lift; a larger blank strip remains a regression.
         val listGap = kotlin.math.abs(navigation.top - listBounds.bottom) / density
         val systemGap = (rootBounds.bottom - navigation.bottom) / density
-        assertTrue("Empty strip before navigation: $listGap dp", listGap <= 1f)
+        assertTrue("Unexpected gap before floating navigation: $listGap dp", listGap <= 10f)
         assertTrue("Unexpected empty footer: $systemGap dp", systemGap <= 48f)
     }
 }
