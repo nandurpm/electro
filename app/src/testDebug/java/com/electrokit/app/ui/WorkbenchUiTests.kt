@@ -59,6 +59,45 @@ class WorkbenchUiTests {
         ui.onNodeWithTag("circuitscope_top_navigation").assertIsDisplayed()
     }
 
+    /** The compact floating bar keeps adequate touch targets and the established destination order. */
+    @Test
+    fun bottomNavigationIsCompactFloatingAndAccessibleInOrder() {
+        ready()
+        val root = ui.onRoot().fetchSemanticsNode().boundsInRoot
+        val navBounds =
+            ui.onNodeWithTag("main_navigation")
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val density = ui.activity.resources.displayMetrics.density
+        assertTrue("Navigation bar should be narrower than the screen", navBounds.width < root.width)
+        assertTrue("Navigation should have a left floating margin", navBounds.left / density >= 8f)
+        assertTrue(
+            "Navigation should have a right floating margin",
+            (root.right - navBounds.right) / density >= 8f,
+        )
+        assertTrue(
+            "Navigation bar should be about 68 dp tall: ${navBounds.height / density} dp",
+            kotlin.math.abs(navBounds.height / density - 68f) <= 1f,
+        )
+
+        val nav = hasAnyAncestor(hasTestTag("main_navigation"))
+        var previousCenter = Float.NEGATIVE_INFINITY
+        for (name in listOf("Home", "Explore", "Tools", "Learn", "Profile")) {
+            val item =
+                ui.onNode(hasText(name) and nav)
+                    .assertIsDisplayed()
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+            assertTrue("$name touch target is narrower than 48 dp", item.width / density >= 48f)
+            assertTrue("$name touch target is shorter than 48 dp", item.height / density >= 48f)
+            assertTrue("Navigation order changed at $name", item.center.x > previousCenter)
+            previousCenter = item.center.x
+        }
+        ui.onNode(hasText("Home") and nav).assertIsSelected()
+        ui.onNode(hasText("Explore") and nav).assertIsNotSelected()
+    }
+
     /** Checks an offline home shortcut at 200% text on a narrow display. */
     @Test
     @Config(sdk = [34], qualifiers = "w320dp-h700dp")
