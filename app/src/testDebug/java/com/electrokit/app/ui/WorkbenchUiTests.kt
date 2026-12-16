@@ -33,13 +33,21 @@ class WorkbenchUiTests {
         ui.waitUntil(30000) { ui.onAllNodesWithTag("main_navigation").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** The website opens on Home; the native website bar and offline destinations remain available. */
+    /** Native Electro opens first; CircuitScope has its own website tab and Back returns Home. */
     @Test
-    fun circuitScopeWebsiteIsDefaultAndOfflineDestinationsRemainReachable() {
+    fun electroIsDefaultAndCircuitScopeHasDedicatedTab() {
         ready()
         val nav = hasAnyAncestor(hasTestTag("main_navigation"))
         val homeTab = hasText("Home") and nav
         ui.onNode(homeTab).assertIsSelected()
+        ui.onNodeWithTag("electro_workbench_home").assertIsDisplayed()
+        ui.onNodeWithText("YOUR POCKET ELECTRONICS LAB").assertIsDisplayed()
+        ui.onNodeWithTag("circuitscope_top_navigation").assertDoesNotExist()
+        ui.onNodeWithTag("circuitscope_embedded").assertDoesNotExist()
+        val circuitTab = hasText("CircuitScope") and nav
+        ui.onNode(circuitTab).assertIsNotSelected().performClick()
+        ui.onNode(circuitTab).assertIsSelected()
+        ui.onNode(homeTab).assertIsNotSelected()
         ui.onNodeWithTag("circuitscope_top_navigation").assertIsDisplayed()
         ui.onNodeWithTag("circuitscope_embedded").assertIsDisplayed()
         ui.onAllNodesWithContentDescription(ui.activity.getString(com.electrokit.app.R.string.logo_description))
@@ -49,14 +57,15 @@ class WorkbenchUiTests {
         ui.onNodeWithText("Ask").assertHasClickAction()
         ui.onNodeWithText("Component library").performClick()
         ui.onNodeWithText("Component library").assertIsSelected()
-        ui.onNode(hasText("Explore") and nav).performClick()
+        ui.onNode(homeTab).performClick()
+        ui.onNode(homeTab).assertIsSelected()
         ui.onNodeWithTag("electro_workbench_home").assertIsDisplayed()
         ui.onNodeWithText("YOUR POCKET ELECTRONICS LAB").assertIsDisplayed()
         ui.onNode(hasText("Tools") and nav).performClick()
         ui.onNodeWithText("Calculators").assertExists()
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.onNode(homeTab).assertIsSelected()
-        ui.onNodeWithTag("circuitscope_top_navigation").assertIsDisplayed()
+        ui.onNodeWithTag("electro_workbench_home").assertIsDisplayed()
     }
 
     /** The compact floating bar keeps adequate touch targets and the established destination order. */
@@ -83,7 +92,7 @@ class WorkbenchUiTests {
 
         val nav = hasAnyAncestor(hasTestTag("main_navigation"))
         var previousCenter = Float.NEGATIVE_INFINITY
-        for (name in listOf("Home", "Explore", "Tools", "Learn", "Profile")) {
+        for (name in listOf("Home", "CircuitScope", "Tools", "Learn", "Profile")) {
             val item =
                 ui.onNode(hasText(name) and nav)
                     .assertIsDisplayed()
@@ -95,7 +104,7 @@ class WorkbenchUiTests {
             previousCenter = item.center.x
         }
         ui.onNode(hasText("Home") and nav).assertIsSelected()
-        ui.onNode(hasText("Explore") and nav).assertIsNotSelected()
+        ui.onNode(hasText("CircuitScope") and nav).assertIsNotSelected()
     }
 
     /** Checks an offline home shortcut at 200% text on a narrow display. */
@@ -107,20 +116,21 @@ class WorkbenchUiTests {
         ready()
         val nav = hasAnyAncestor(hasTestTag("main_navigation"))
         assertNavigationLabelsFit(nav)
-        ui.onNode(hasText("Explore") and nav).performClick()
+        ui.onNode(hasText("CircuitScope") and nav).performClick()
         assertNavigationLabelsFit(nav)
+        ui.onNode(hasText("Home") and nav).performClick()
         val dashboard = ui.onNodeWithTag("electro_workbench_home")
         dashboard.performScrollToNode(hasText("Learning"))
         ui.onNodeWithText("Learning").performClick()
         ui.onNodeWithText("Lessons").assertIsSelected()
-        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         dashboard.performScrollToNode(hasText("Explore tools"))
         ui.onNodeWithText("Explore tools").performClick()
         ui.onNodeWithText("Calculators").assertExists()
     }
 
     private fun assertNavigationLabelsFit(nav: SemanticsMatcher) {
-        for (name in listOf("Home", "Explore", "Tools", "Learn", "Profile")) {
+        for (name in listOf("Home", "CircuitScope", "Tools", "Learn", "Profile")) {
             val layouts = mutableListOf<TextLayoutResult>()
             ui.onNode(hasText(name) and nav, useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
@@ -208,7 +218,7 @@ class WorkbenchUiTests {
         ui.onNodeWithText("Appearance").performClick()
         ui.onNodeWithText("Dark").performClick()
         ui.waitUntil(10000) { !com.electrokit.app.data.StartupTheme.light(ui.activity) }
-        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.mainClock.advanceTimeBy(1000)
         ui.runOnIdle {
             assertEquals(
@@ -280,7 +290,7 @@ class WorkbenchUiTests {
     @Test
     fun dashboardAndToolsSearchFindReferencesAndUtilities() {
         ready()
-        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNode(hasSetTextAction() and hasText("Search")).performTextReplacement("USB port")
         ui.onNode(hasText("USB port") and !hasSetTextAction()).assertExists()
         ui.onNode(hasText("Tools") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
@@ -299,7 +309,7 @@ class WorkbenchUiTests {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
         ui.activityRule.scenario.recreate()
         ready()
-        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Converters"))
         ui.onNodeWithText("Converters").performClick()
         ui.onNode(hasSetTextAction() and hasText("Value")).assertExists()
@@ -461,7 +471,7 @@ class WorkbenchUiTests {
                     )
             )
             .assertIsSelected()
-        ui.onNode(hasText("Explore") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
+        ui.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("main_navigation"))).performClick()
         ui.onNodeWithText("Profile").performClick()
         ui.onNodeWithText("Appearance").performClick()
         ui.onNodeWithText("Light").performClick()
