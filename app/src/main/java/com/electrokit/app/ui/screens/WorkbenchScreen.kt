@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -202,6 +203,7 @@ fun MainScreen(
         detail = "component:${asset.id}"
     }
     val publicComponents = components
+    val largerNavigationText = LocalDensity.current.fontScale >= 1.5f
     val destinations = listOf(
         0 to stringResource(R.string.circuit_nav_home),
         CIRCUITSCOPE_HOME_TAB to stringResource(R.string.circuit_nav_circuitscope),
@@ -310,9 +312,17 @@ fun MainScreen(
                             val itemColor =
                                 if (selected) MaterialTheme.colorScheme.onSecondaryContainer
                                 else MaterialTheme.colorScheme.onSurfaceVariant
+                            val circuitLabel = i == CIRCUITSCOPE_HOME_TAB
+                            // At 320 dp, the 304 dp bar gives the longest label about 109 dp
+                            // at larger font scales, while leaving at least 48 dp for each other tab.
+                            val tabWeight = when {
+                                !circuitLabel -> 1f
+                                largerNavigationText -> 2.25f
+                                else -> 1.75f
+                            }
                             Column(
                                 modifier =
-                                    Modifier.weight(if (i == CIRCUITSCOPE_HOME_TAB) 1.75f else 1f)
+                                    Modifier.weight(tabWeight)
                                         .fillMaxHeight()
                                         .clip(RoundedCornerShape(18.dp))
                                         .selectable(
@@ -377,11 +387,12 @@ fun MainScreen(
                                 val labelStyle = MaterialTheme.typography.labelSmall
                                 BasicText(
                                     text = name,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = if (largerNavigationText) 1.dp else 2.dp),
                                     style =
                                         labelStyle.copy(
                                             color = itemColor,
                                             textAlign = TextAlign.Center,
+                                            letterSpacing = if (largerNavigationText && circuitLabel) 0.sp else labelStyle.letterSpacing,
                                         ),
                                     maxLines = 1,
                                     autoSize =
