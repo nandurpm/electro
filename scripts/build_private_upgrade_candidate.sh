@@ -2,8 +2,9 @@
 # Build the exact private candidate without signing or uploading it.
 set -euo pipefail
 umask 077
-test "$#" -eq 1
+test "$#" -eq 1 || { test "$#" -eq 2 && test "$2" = --stage-v501; }
 output=$1
+export ELECTRO_PRIVATE_STAGE=${2:-legacy}
 tmp=$(mktemp -d "${RUNNER_TEMP:-/tmp}/electro-candidate.XXXXXX")
 cp app/build.gradle.kts "$tmp/base.gradle.kts"
 restore() {
@@ -14,12 +15,18 @@ trap restore EXIT
 echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check
 python3 - <<'PY'
 from pathlib import Path
+import os
 import re
 p = Path('app/build.gradle.kts')
 s = p.read_text()
 code = re.findall(r'^\s*versionCode\s*=\s*(\d+)\s*$', s, re.M)
 name = re.findall(r'^\s*versionName\s*=\s*"([^"]+)"\s*$', s, re.M)
-if (code, name) == (['39'], ['4.7.3']):
+if os.environ['ELECTRO_PRIVATE_STAGE'] == '--stage-v501':
+    if (code, name) != (['42'], ['5.0.0']):
+        raise SystemExit('Private 5.0.1 staging requires exact source version 5.0.0 (42).')
+    s = re.sub(r'^([ \t]*versionCode[ \t]*=[ \t]*)42[ \t]*$', r'\g<1>43', s, flags=re.M)
+    s = re.sub(r'^([ \t]*versionName[ \t]*=[ \t]*)"5\.0\.0"[ \t]*$', r'\g<1>"5.0.1"', s, flags=re.M)
+elif (code, name) == (['39'], ['4.7.3']):
     s = re.sub(r'^([ \t]*versionCode[ \t]*=[ \t]*)39[ \t]*$', r'\g<1>40', s, flags=re.M)
     s = re.sub(r'^([ \t]*versionName[ \t]*=[ \t]*)"4\.7\.3"[ \t]*$', r'\g<1>"4.7.4"', s, flags=re.M)
 elif (code, name) != (['40'], ['4.7.4']):

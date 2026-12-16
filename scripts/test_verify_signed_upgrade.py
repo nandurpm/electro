@@ -38,6 +38,21 @@ class VerifySignedUpgradeTest(unittest.TestCase):
         self.assertEqual([x.args[0].name for x in calls], ["aapt", "apksigner"] * 2)
         self.assertIn("--print-certs", calls[1].args)
 
+    def test_v500_accepts_exact_package_signer_and_next_version(self):
+        tools = [badging("5.0.0", 42), signer(), badging("5.0.1", 43), signer()]
+        with patch.object(preflight, "apk_sha256", return_value=preflight.BASELINE_500[2]), \
+                patch.object(preflight, "tool_output", side_effect=tools):
+            preflight.verify(self.base, self.next, self.root, "5.0.1", 43, baseline_500=True)
+
+    def test_v500_rejects_legacy_digest_and_stale_candidate(self):
+        with patch.object(preflight, "apk_sha256", return_value=preflight.BASELINE_SHA256), \
+                patch.object(preflight, "tool_output") as android:
+            with self.assertRaisesRegex(preflight.VerificationError, "5.0.0 asset"):
+                preflight.verify(self.base, self.next, self.root, "5.0.1", 43, baseline_500=True)
+            with self.assertRaisesRegex(preflight.VerificationError, "higher than 42"):
+                preflight.verify(self.base, self.next, self.root, "5.0.1", 42, baseline_500=True)
+            android.assert_not_called()
+
     def test_bad_baseline_checksum_stops_before_tools(self):
         with patch.object(preflight, "apk_sha256", return_value="0" * 64), \
                 patch.object(preflight, "tool_output") as android:
