@@ -7,10 +7,11 @@ import tempfile
 import time
 from pathlib import Path
 
-from verify_signed_upgrade import BASELINE_CODE
+from verify_signed_upgrade import BASELINE_500, BASELINE_CODE
 from verify_upgrade_ui_fixture import BASELINE_HOME, INTEGRATED_HOME, PACKAGE, app_nodes, exact, text
 
 ACTIVITY = f"{PACKAGE}/.MainActivity"
+ELECTRO_FIRST_HOME = ("Home", "CircuitScope", "Tools", "Learn", "Profile", "YOUR POCKET ELECTRONICS LAB")
 
 
 class CheckError(Exception):
@@ -225,11 +226,14 @@ class Screen:
         self.wait(lambda ns: all(exact(ns, x) for x in ("Dark", "Light")), "Appearance choices")
 
 
-def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=False, baseline_475=False):
-    if baseline_474 and baseline_475:
+def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=False, baseline_475=False, baseline_500=False):
+    if sum((baseline_474, baseline_475, baseline_500)) > 1:
         raise CheckError("Choose only one public upgrade baseline")
-    baseline_code = 41 if baseline_475 else 40 if baseline_474 else BASELINE_CODE
-    if baseline_475:
+    baseline_code = BASELINE_500[1] if baseline_500 else 41 if baseline_475 else 40 if baseline_474 else BASELINE_CODE
+    if baseline_500:
+        baseline_labels = INTEGRATED_HOME
+        baseline_stage = "public 5.0.0 home"
+    elif baseline_475:
         baseline_labels = INTEGRATED_HOME
         baseline_stage = "public 4.7.5 home"
     elif baseline_474:
@@ -238,11 +242,13 @@ def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=Fa
     else:
         baseline_labels = BASELINE_HOME
         baseline_stage = "public 4.7.3 home"
+    if baseline_500 and (not rehearsal and code <= baseline_code):
+        raise CheckError("5.0.0 baseline requires a newer production candidate")
     if baseline_475 and (rehearsal or code <= baseline_code):
         raise CheckError("4.7.5 baseline requires a newer production candidate")
     if baseline_474 and (rehearsal or code <= baseline_code):
         raise CheckError("4.7.4 baseline requires a newer candidate")
-    if rehearsal and (baseline != candidate or code != BASELINE_CODE):
+    if rehearsal and (baseline != candidate or code != baseline_code):
         raise CheckError("Rehearsal must replace the unchanged public baseline only")
     if not re.fullmatch(r"emulator-\d+", serial):
         raise CheckError("Use a disposable local emulator, never a physical device")
@@ -259,7 +265,9 @@ def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=Fa
             screen.wait(lambda ns: selected(ns, "Dark"), "Dark retained after baseline restart")
             install(serial, candidate, code, uid)
             if rehearsal:
-                screen.appearance(BASELINE_HOME, "rehearsal baseline home")
+                screen.appearance(baseline_labels, "rehearsal baseline home")
+            elif baseline_500:
+                screen.appearance(ELECTRO_FIRST_HOME, "native Electro Home and dedicated CircuitScope tab")
             else:
                 screen.appearance(INTEGRATED_HOME, "integrated CircuitScope home")
             # No setting changes or data restore after replacement.
@@ -282,6 +290,7 @@ if __name__ == "__main__":
     baseline_group = parser.add_mutually_exclusive_group()
     baseline_group.add_argument("--baseline-474", action="store_true")
     baseline_group.add_argument("--baseline-475", action="store_true")
+    baseline_group.add_argument("--baseline-500", action="store_true")
     try:
         check(**vars(parser.parse_args()))
     except (CheckError, OSError, subprocess.TimeoutExpired) as exc:

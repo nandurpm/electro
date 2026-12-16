@@ -117,6 +117,21 @@ class PrivateUpgradeTests(unittest.TestCase):
                          [("emulator-5554", "public-475.apk", 41),
                           ("emulator-5554", "candidate.apk", 42, "7")])
 
+    def test_public_500_baseline_validates_new_home_and_keeps_uid(self):
+        screen = MagicMock()
+        with patch.object(upgrade, "Screen", return_value=screen), \
+             patch.object(upgrade, "run", return_value=b"1"), \
+             patch.object(upgrade, "identity", return_value=[]), \
+             patch.object(upgrade, "offline"), \
+             patch.object(upgrade, "install", return_value="7") as install:
+            upgrade.check("emulator-5554", "public-500.apk", "candidate.apk", 43, baseline_500=True)
+        self.assertEqual(screen.appearance.call_args_list[-1].args[0], upgrade.ELECTRO_FIRST_HOME)
+        self.assertIn("Learn", upgrade.ELECTRO_FIRST_HOME)
+        self.assertEqual([call.args for call in install.call_args_list],
+                         [("emulator-5554", "public-500.apk", 42),
+                          ("emulator-5554", "candidate.apk", 43, "7")])
+        screen.tap.assert_called_once_with("Dark")
+
     def test_public_475_baseline_rejects_stale_candidate_or_conflicting_baseline(self):
         with patch.object(upgrade, "run") as run:
             with self.assertRaisesRegex(upgrade.CheckError, "4.7.5 baseline requires a newer"):
