@@ -1,6 +1,7 @@
 <resources>
     <string name="circuit_nav_home">Home</string>
     <string name="circuit_nav_explore">Explore</string>
+    <string name="circuit_nav_circuitscope">CircuitScope</string>
     <string name="circuit_nav_tools">Tools</string>
     <string name="circuit_nav_learn">Learn</string>
     <string name="circuit_nav_profile">Profile</string>

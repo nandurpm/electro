@@ -155,17 +155,17 @@ fun MainScreen(
     settings: () -> Unit,
     onCheckUpdates: () -> Unit = {},
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(CIRCUITSCOPE_HOME_TAB) }
-    var circuitPage by rememberSaveable { mutableStateOf<CircuitSection?>(CircuitSection.SITE) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var circuitPage by rememberSaveable { mutableStateOf<CircuitSection?>(null) }
     var query by rememberSaveable(tab) { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("Calculators") }
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
     var hub by rememberSaveable { mutableStateOf(true) }
     var menu by remember { mutableStateOf(false) }
     BackHandler(enabled = detail != null) { detail = null }
-    BackHandler(enabled = detail == null && tab != CIRCUITSCOPE_HOME_TAB) {
-        tab = CIRCUITSCOPE_HOME_TAB
-        circuitPage = CircuitSection.SITE
+    BackHandler(enabled = detail == null && tab != 0) {
+        tab = 0
+        circuitPage = null
         query = ""
     }
     BackHandler(enabled = detail == null && tab == 1 && !hub) {
@@ -203,8 +203,8 @@ fun MainScreen(
     }
     val publicComponents = components
     val destinations = listOf(
-        CIRCUITSCOPE_HOME_TAB to stringResource(R.string.circuit_nav_home),
-        0 to stringResource(R.string.circuit_nav_explore),
+        0 to stringResource(R.string.circuit_nav_home),
+        CIRCUITSCOPE_HOME_TAB to stringResource(R.string.circuit_nav_circuitscope),
         1 to stringResource(R.string.circuit_nav_tools),
         2 to stringResource(R.string.circuit_nav_learn),
         4 to stringResource(R.string.circuit_nav_profile),
@@ -312,7 +312,7 @@ fun MainScreen(
                                 else MaterialTheme.colorScheme.onSurfaceVariant
                             Column(
                                 modifier =
-                                    Modifier.weight(1f)
+                                    Modifier.weight(if (i == CIRCUITSCOPE_HOME_TAB) 1.75f else 1f)
                                         .fillMaxHeight()
                                         .clip(RoundedCornerShape(18.dp))
                                         .selectable(
@@ -344,7 +344,7 @@ fun MainScreen(
                                             ),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    if (i == CIRCUITSCOPE_HOME_TAB) {
+                                    if (i == 0) {
                                         Icon(
                                             Icons.Default.Home,
                                             contentDescription = null,
@@ -362,7 +362,7 @@ fun MainScreen(
                                         Icon(
                                             painterResource(
                                                 when (i) {
-                                                    0 -> R.drawable.ic_home_chip
+                                                    CIRCUITSCOPE_HOME_TAB -> R.drawable.ic_home_chip
                                                     1 -> R.drawable.ic_home_bolt
                                                     else -> R.drawable.ic_home_book
                                                 }

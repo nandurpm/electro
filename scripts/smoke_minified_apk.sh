@@ -65,9 +65,8 @@ for configuration in compact large-font; do
 import sys, xml.etree.ElementTree as ET
 nodes = ET.parse(sys.argv[1]).getroot().iter('node')
 labels = {n.get('text', '') for n in nodes if n.get('package') == 'com.electrokit.app'}
-required = {'CircuitScope', 'Home', 'Component library', 'Retry', 'Open Electro tools',
-            'Read offline lessons', 'Tools', 'Explore'}
-sys.exit(0 if required <= labels else 1)
+required = {'CircuitScope', 'Home', 'YOUR POCKET ELECTRONICS LAB', 'Tools', 'Learn', 'Profile'}
+sys.exit(0 if required <= labels and 'Retry' not in labels else 1)
 PY
     then ready=true; break; fi
     sleep 1
@@ -75,6 +74,42 @@ PY
   test "$ready" = true
   adb_run shell pidof com.electrokit.app
   timeout "$adb_timeout" adb exec-out screencap -p > "$smoke_root/$configuration.png"
+  # Tap the bottom-most CircuitScope label (the brand header can have the same text).
+  read -r tap_x tap_y < <(python3 - "$smoke_root/$configuration.xml" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+points = []
+for node in ET.parse(sys.argv[1]).getroot().iter('node'):
+    if node.get('package') != 'com.electrokit.app' or node.get('text') != 'CircuitScope':
+        continue
+    bounds = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds', ''))
+    if bounds:
+        x1, y1, x2, y2 = map(int, bounds.groups())
+        if x2 > x1 and y2 > y1:
+            points.append(((y1 + y2) // 2, (x1 + x2) // 2))
+if not points:
+    sys.exit('CircuitScope navigation label not found')
+y, x = max(points)
+print(x, y)
+PY
+  )
+  adb_run shell input tap "$tap_x" "$tap_y"
+  ready=false
+  ready_deadline=$((SECONDS + 90))
+  while [ "$SECONDS" -lt "$ready_deadline" ]; do
+    if adb_run shell uiautomator dump /sdcard/electro-window.xml >/dev/null &&
+       adb_run pull /sdcard/electro-window.xml "$smoke_root/$configuration-circuitscope.xml" >/dev/null &&
+       python3 - "$smoke_root/$configuration-circuitscope.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+labels = {n.get('text', '') for n in ET.parse(sys.argv[1]).getroot().iter('node')
+          if n.get('package') == 'com.electrokit.app'}
+required = {'CircuitScope', 'Home', 'Component library', 'Retry', 'Open Electro tools', 'Read offline lessons'}
+sys.exit(0 if required <= labels else 1)
+PY
+    then ready=true; break; fi
+    sleep 1
+  done
+  test "$ready" = true
+  timeout "$adb_timeout" adb exec-out screencap -p > "$smoke_root/$configuration-circuitscope.png"
 done
 adb_run logcat -d > "$smoke_root/logcat.txt"
 if grep -E 'FATAL EXCEPTION|Process: com.electrokit.app.*PID:' "$smoke_root/logcat.txt"; then
