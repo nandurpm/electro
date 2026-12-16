@@ -22,10 +22,11 @@ s = p.read_text()
 code = re.findall(r'^\s*versionCode\s*=\s*(\d+)\s*$', s, re.M)
 name = re.findall(r'^\s*versionName\s*=\s*"([^"]+)"\s*$', s, re.M)
 if os.environ['ELECTRO_PRIVATE_STAGE'] == '--stage-v501':
-    if (code, name) != (['42'], ['5.0.0']):
-        raise SystemExit('Private 5.0.1 staging requires exact source version 5.0.0 (42).')
-    s = re.sub(r'^([ \t]*versionCode[ \t]*=[ \t]*)42[ \t]*$', r'\g<1>43', s, flags=re.M)
-    s = re.sub(r'^([ \t]*versionName[ \t]*=[ \t]*)"5\.0\.0"[ \t]*$', r'\g<1>"5.0.1"', s, flags=re.M)
+    if (code, name) == (['42'], ['5.0.0']):
+        s = re.sub(r'^([ \t]*versionCode[ \t]*=[ \t]*)42[ \t]*$', r'\g<1>43', s, flags=re.M)
+        s = re.sub(r'^([ \t]*versionName[ \t]*=[ \t]*)"5\.0\.0"[ \t]*$', r'\g<1>"5.0.1"', s, flags=re.M)
+    elif (code, name) != (['43'], ['5.0.1']):
+        raise SystemExit('Private 5.0.1 staging requires exactly 5.0.0 (42) or 5.0.1 (43).')
 elif (code, name) == (['39'], ['4.7.3']):
     s = re.sub(r'^([ \t]*versionCode[ \t]*=[ \t]*)39[ \t]*$', r'\g<1>40', s, flags=re.M)
     s = re.sub(r'^([ \t]*versionName[ \t]*=[ \t]*)"4\.7\.3"[ \t]*$', r'\g<1>"4.7.4"', s, flags=re.M)
