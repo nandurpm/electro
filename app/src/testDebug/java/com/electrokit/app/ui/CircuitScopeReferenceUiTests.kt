@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.electrokit.app.MainActivity
 import com.electrokit.app.ui.screens.CircuitScopeNavigationClient
 import com.electrokit.app.ui.screens.CircuitScopeReferenceDialog
+import com.electrokit.app.ui.screens.configureCircuitScopeImageLoading
 import com.electrokit.app.ui.screens.circuitScopeReferenceClip
 import com.electrokit.app.ui.screens.circuitScopeReferenceIntent
 import com.electrokit.app.ui.screens.openCircuitScopeReference
@@ -47,6 +48,20 @@ class CircuitScopeReferenceUiTests {
             override fun getMethod() = method
             override fun getRequestHeaders(): Map<String, String> = emptyMap()
         }
+
+    @Test
+    fun embeddedWebViewExplicitlyAllowsNetworkImages() {
+        ui.runOnUiThread {
+            val webView = WebView(ui.activity)
+            try {
+                configureCircuitScopeImageLoading(webView)
+                assertTrue(webView.settings.loadsImagesAutomatically)
+                assertFalse(webView.settings.blockNetworkImage)
+            } finally {
+                webView.destroy()
+            }
+        }
+    }
 
     @Test
     fun actualNavigationCallbackBlocksExternalAndOnlyOffersEligibleReference() {
