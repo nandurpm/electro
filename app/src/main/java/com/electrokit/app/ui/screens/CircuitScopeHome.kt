@@ -2,7 +2,10 @@ package com.electrokit.app.ui.screens
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.util.Log
 import android.webkit.CookieManager
+import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -54,6 +57,14 @@ internal enum class CircuitSection(val path: String, val title: Int, val summary
     /** Absolute fixed HTTPS URL for the embedded initial document. */
     val url: String get() = "https://circuitscope.pages.dev$path"
 }
+
+/** Keep remote media available in the trusted first-party CircuitScope WebView. */
+internal fun configureCircuitScopeImageLoading(webView: WebView) {
+    webView.settings.loadsImagesAutomatically = true
+    webView.settings.blockNetworkImage = false
+}
+
+private const val CIRCUITSCOPE_WEBVIEW_TAG = "CircuitScopeWebView"
 
 /** Distinguishes internet-dependent content from the bundled workbench. */
 @Composable
@@ -281,6 +292,7 @@ internal fun CircuitScopeEmbeddedPage(
                         // External references are handed off only by explicit native dialog actions.
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
+                        configureCircuitScopeImageLoading(this)
                         settings.allowFileAccess = false
                         settings.allowContentAccess = false
                         settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -312,10 +324,29 @@ internal fun CircuitScopeEmbeddedPage(
                                 busy = false
                             }
                             override fun onReceivedError(webView: WebView, request: WebResourceRequest, error: WebResourceError) {
+                                Log.w(
+                                    CIRCUITSCOPE_WEBVIEW_TAG,
+                                    "Load error ${error.errorCode}: ${error.description} for ${request.url}",
+                                )
                                 if (request.isForMainFrame) { busy = false; unavailable = true }
                             }
                             override fun onReceivedHttpError(webView: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+                                Log.w(
+                                    CIRCUITSCOPE_WEBVIEW_TAG,
+                                    "HTTP ${response.statusCode} ${response.reasonPhrase} for ${request.url}",
+                                )
                                 if (request.isForMainFrame) { busy = false; unavailable = true }
+                            }
+                        }
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                                    Log.e(
+                                        CIRCUITSCOPE_WEBVIEW_TAG,
+                                        "JS error ${message.message()} at ${message.sourceId()}:${message.lineNumber()}",
+                                    )
+                                }
+                                return true
                             }
                         }
                         view = this
@@ -330,6 +361,7 @@ internal fun CircuitScopeEmbeddedPage(
                     }
                     webView.stopLoading()
                     webView.webViewClient = WebViewClient()
+                    webView.webChromeClient = null
                     webView.destroy()
                 },
             )
