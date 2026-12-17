@@ -7,7 +7,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from verify_signed_upgrade import BASELINE_500, BASELINE_CODE
+from verify_signed_upgrade import BASELINE_500, BASELINE_501, BASELINE_CODE
 from verify_upgrade_ui_fixture import BASELINE_HOME, INTEGRATED_HOME, PACKAGE, app_nodes, exact, text
 
 ACTIVITY = f"{PACKAGE}/.MainActivity"
@@ -226,11 +226,16 @@ class Screen:
         self.wait(lambda ns: all(exact(ns, x) for x in ("Dark", "Light")), "Appearance choices")
 
 
-def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=False, baseline_475=False, baseline_500=False):
-    if sum((baseline_474, baseline_475, baseline_500)) > 1:
+def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=False,
+          baseline_475=False, baseline_500=False, baseline_501=False):
+    if sum((baseline_474, baseline_475, baseline_500, baseline_501)) > 1:
         raise CheckError("Choose only one public upgrade baseline")
-    baseline_code = BASELINE_500[1] if baseline_500 else 41 if baseline_475 else 40 if baseline_474 else BASELINE_CODE
-    if baseline_500:
+    baseline_code = (BASELINE_501[1] if baseline_501 else BASELINE_500[1] if baseline_500
+                     else 41 if baseline_475 else 40 if baseline_474 else BASELINE_CODE)
+    if baseline_501:
+        baseline_labels = ELECTRO_FIRST_HOME
+        baseline_stage = "public 5.0.1 home"
+    elif baseline_500:
         baseline_labels = INTEGRATED_HOME
         baseline_stage = "public 5.0.0 home"
     elif baseline_475:
@@ -244,6 +249,8 @@ def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=Fa
         baseline_stage = "public 4.7.3 home"
     if baseline_500 and (not rehearsal and code <= baseline_code):
         raise CheckError("5.0.0 baseline requires a newer production candidate")
+    if baseline_501 and (rehearsal or code <= baseline_code):
+        raise CheckError("5.0.1 baseline requires a newer production candidate")
     if baseline_475 and (rehearsal or code <= baseline_code):
         raise CheckError("4.7.5 baseline requires a newer production candidate")
     if baseline_474 and (rehearsal or code <= baseline_code):
@@ -266,7 +273,7 @@ def check(serial, baseline, candidate, code, *, rehearsal=False, baseline_474=Fa
             install(serial, candidate, code, uid)
             if rehearsal:
                 screen.appearance(baseline_labels, "rehearsal baseline home")
-            elif baseline_500:
+            elif baseline_500 or baseline_501:
                 screen.appearance(ELECTRO_FIRST_HOME, "native Electro Home and dedicated CircuitScope tab")
             else:
                 screen.appearance(INTEGRATED_HOME, "integrated CircuitScope home")
@@ -291,6 +298,7 @@ if __name__ == "__main__":
     baseline_group.add_argument("--baseline-474", action="store_true")
     baseline_group.add_argument("--baseline-475", action="store_true")
     baseline_group.add_argument("--baseline-500", action="store_true")
+    baseline_group.add_argument("--baseline-501", action="store_true")
     try:
         check(**vars(parser.parse_args()))
     except (CheckError, OSError, subprocess.TimeoutExpired) as exc:

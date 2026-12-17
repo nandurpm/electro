@@ -1,5 +1,12 @@
 # Changes
 
+## 5.0.2 — CircuitScope WebView image loading (code 44)
+
+- Explicitly enable network images in ELECTRO's embedded CircuitScope WebView.
+- Log WebView resource failures, HTTP errors and JavaScript errors to aid device diagnosis.
+- Verify the signed v5.0.2 APK upgrades over the published v5.0.1 APK, retaining the app UID and saved appearance setting.
+- Physical-device image loading still requires confirmation on an Android device.
+
 ## 4.5.4 — theme, update and persistence reliability (code 33)
 
 - Preserve ordered settings retries while showing input-limit warnings independently.
