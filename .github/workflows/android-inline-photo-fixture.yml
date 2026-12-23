@@ -8,7 +8,7 @@ permissions:
 jobs:
   fixture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -158,6 +158,84 @@ jobs:
                   assert b['photo']==c['photo'],(b,c)
           print('Android WebView regression passed: narrow photo full size; desktop and Reel unchanged.')
           PY
+      - name: Check the signed public Electro app against live CircuitScope
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          work="$RUNNER_TEMP/photo-qa/live-app"
+          mkdir -p "$work"
+          cd "$work"
+          curl -fsSL --max-time 90 'https://github.com/nandurpm/electro/releases/download/v5.0.2/ELECTRO-5.0.2.apk' -o electro.apk
+          echo '9b3b97bd8686810cd7420e3db53f600e6bfb6729d001f46216e090f9efa2cecc  electro.apk' | sha256sum --check
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify electro.apk
+          adb install electro.apk
+          adb shell dumpsys package com.electrokit.app | grep -E 'versionCode=|versionName='
+          adb shell wm size 720x1600
+          adb shell wm density 360
+          adb shell am start -W -n com.electrokit.app/.MainActivity
+          python3 - <<'PY'
+          import re, subprocess, time, xml.etree.ElementTree as ET
+          from pathlib import Path
+          def adb(*args, timeout=25):
+              return subprocess.check_output(['adb',*args],timeout=timeout)
+          def capture(name):
+              data=adb('shell','uiautomator','dump','/sdcard/photoqa.xml')
+              xml=adb('shell','cat','/sdcard/photoqa.xml')
+              Path(name+'.xml').write_bytes(xml)
+              Path(name+'.png').write_bytes(adb('exec-out','screencap','-p'))
+              return list(ET.fromstring(xml).iter('node'))
+          def labels(nodes):
+              return [n.get('text','') or n.get('content-desc','') for n in nodes if n.get('package')=='com.electrokit.app']
+          def bottom_match(nodes, label):
+              matches=[]
+              for n in nodes:
+                  if n.get('package')=='com.electrokit.app' and n.get('text')==label:
+                      m=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n.get('bounds',''))
+                      if m:
+                          x1,y1,x2,y2=map(int,m.groups())
+                          if x2>x1 and y2>y1:
+                              matches.append(((y1+y2)//2,(x1+x2)//2))
+              return max(matches) if matches else None
+          for attempt in range(8):
+              try:
+                  nodes=capture('home')
+              except (subprocess.SubprocessError, ET.ParseError):
+                  time.sleep(2);continue
+              pt=bottom_match(nodes,'CircuitScope')
+              if pt:
+                  y,x=pt; adb('shell','input','tap',str(x),str(y)); break
+              time.sleep(3)
+          else: raise SystemExit('CircuitScope tab not visible')
+          time.sleep(6)
+          seen=False; photo=False
+          for i in range(16):
+              try:
+                  nodes=capture('live-%02d'%i)
+              except (subprocess.SubprocessError, ET.ParseError):
+                  time.sleep(2);continue
+              text=[v for v in labels(nodes) if v]
+              print('SCREEN',i,repr(text[:45]),flush=True)
+              seen=seen or 'Latest on Instagram' in text
+              if any('View full photo' in t for t in text):
+                  photo=True
+                  # The screenshot and XML preserve actual accessible image bounds; no viewer tap.
+                  print('PHOTO_CARD_VISIBLE',i,flush=True)
+              if 'Retry' in text and 'Open Electro tools' in text:
+                  print('LIVE_SITE_UNAVAILABLE',flush=True);break
+              if photo and i>=5:
+                  # Collect two additional views of the inline image at nearby scroll positions.
+                  for j in range(2):
+                      adb('shell','input','swipe','360','1200','360','820','600')
+                      time.sleep(1); capture('photo-extra-%d'%j)
+                  break
+              adb('shell','input','swipe','360','1250','360','440','650')
+              time.sleep(1.5)
+          print('LIVE_UI_RESULT',{'instagram_header':seen,'photo_card_visible':photo},flush=True)
+          if not photo:
+              raise SystemExit('No live single-photo card verified; inspect screenshots and provider availability')
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -165,4 +243,6 @@ jobs:
           path: |
             ${{ runner.temp }}/photo-qa/measurements.txt
             ${{ runner.temp }}/photo-qa/*.png
+            ${{ runner.temp }}/photo-qa/live-app/*.xml
+            ${{ runner.temp }}/photo-qa/live-app/*.png
           retention-days: 7
