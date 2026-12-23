@@ -49,6 +49,35 @@ class FieldUnitTests {
     }
 
     /**
+     * A physical quantity must never be interpreted as a ratio or a count.
+     * @return Unit; assertions cover both explicit field input and calculation validation.
+     */
+    @Test
+    fun dimensionlessFieldsRejectPhysicalUnits() {
+        assertNull(Engineering.input("0.8V", 0, ""))
+        assertNull(Engineering.input("3A", 0, ""))
+        assertEquals(0.8, Engineering.input("0.8", 0, "")!!, 1e-12)
+        assertEquals(0.8, Engineering.input("800m", 0, "")!!, 1e-12)
+        assertEquals(12.0, Engineering.input("12V", 0)!!, 0.0)
+        val unitlessFields = (1..31).flatMap { id ->
+            Calculators.spec(id).fields.filter { it.dimensionless }.map { id to it.key }
+        }
+        assertEquals(
+            setOf(8 to "ratio", 13 to "n", 13 to "strings", 18 to "n", 19 to "awg",
+                21 to "pf", 23 to "bits", 23 to "counts"),
+            unitlessFields.toSet(),
+        )
+        for (id in listOf(22, 29, 30)) {
+            assertTrue(Calculators.spec(id).fields.filter { it.unit.isBlank() }.none { it.dimensionless })
+        }
+        val values = Calculators.spec(21).fields.associate { it.key to it.initial }
+        assertTrue(Calculators.calculate(21, values) is Calculation.Value)
+        assertTrue(Calculators.calculate(21, values + ("pf" to "0.8V")) is Calculation.Error)
+        val leds = Calculators.spec(13).fields.associate { it.key to it.initial }
+        assertTrue(Calculators.calculate(13, leds + ("n" to "3A")) is Calculation.Error)
+    }
+
+    /**
      * Already-scaled field/result labels must not be prefixed again.
      *
      * @return Unit; malformed units such as mmm and mmA fail the regression.

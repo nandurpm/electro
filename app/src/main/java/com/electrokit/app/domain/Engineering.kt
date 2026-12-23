@@ -123,12 +123,12 @@ object Engineering {
      *
      * @param text Input or output text as described above; treated as data, never executed.
      * @param exponent Dropdown base-ten scale, ignored when text already supplies explicit scale.
-     * @param fieldUnit Expected physical unit used to reject incompatible pasted values.
+     * @param fieldUnit Expected unit; empty means dimensionless, null means unspecified.
      * @return A finite scalar in the expected field unit, or null for incompatible units/invalid
      *   input. Invalid input follows the nullable/typed-validation contract above; this operation
      *   performs no I/O.
      */
-    fun input(text: String, exponent: Int, fieldUnit: String = ""): Double? {
+    fun input(text: String, exponent: Int, fieldUnit: String? = null): Double? {
         // A bare m remains milli globally, but in a metre field its explicit physical unit wins.
         val compact = text.trim().replace(" ", "").replace('−', '-')
         val metres = if (fieldUnit == "m" && compact.endsWith("m")) compact.dropLast(1) else ""
@@ -137,10 +137,10 @@ object Engineering {
                 metres.toDoubleOrNull()?.takeIf(Double::isFinite)?.let { Parsed(it, true, "m") }
             else parsed(text)
         return quantity?.let {
-            if (fieldUnit !in UnitCatalog.fieldUnits) return null
-            val fieldScale = UnitCatalog.scale(fieldUnit)
-            val baseUnit = UnitCatalog.canonical(fieldUnit)
-            if (it.unit.isNotBlank() && baseUnit.isNotBlank() && it.unit != baseUnit) return null
+            if (fieldUnit != null && fieldUnit !in UnitCatalog.fieldUnits) return null
+            val fieldScale = UnitCatalog.scale(fieldUnit.orEmpty())
+            val baseUnit = fieldUnit?.let(UnitCatalog::canonical)
+            if (it.unit.isNotBlank() && baseUnit != null && it.unit != baseUnit) return null
             val normalised = if (it.unit.isNotBlank()) it.value / fieldScale else it.value
             (normalised * if (it.explicitScale) 1.0 else 10.0.pow(exponent)).takeIf(
                 Double::isFinite
