@@ -1,0 +1,168 @@
+name: Android online-layout fixture QA
+on:
+  push:
+    branches: [qa/android-inline-photo-20261223]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: ''
+      - name: Build disposable WebView fixture (no user data or production signing)
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/photo-qa"
+          mkdir -p "$work"/{assets,classes,dex}
+          cd "$work"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;36.0.0'
+          curl -fsSL --max-time 45 'https://raw.githubusercontent.com/nandurpm/circuitscope/6e6aa465def0790866ac43ff426ca732fbd1796b/public/style.css' -o baseline.css
+          test "$(git hash-object baseline.css)" = f881fa08472b7dddb1b45b55040b9c3ea238d9c0
+          python3 - <<'PY'
+          from pathlib import Path
+          css=Path('baseline.css').read_text()
+          portrait='<svg xmlns="http://www.w3.org/2000/svg" width="480" height="960" viewBox="0 0 480 960"><rect width="480" height="960" fill="#183353"/><path d="M0 0H480V960H0Z" fill="none" stroke="#fff" stroke-width="30"/><circle cx="40" cy="40" r="28" fill="#f9ac45"/><circle cx="440" cy="40" r="28" fill="#34d8e2"/><circle cx="40" cy="920" r="28" fill="#84e679"/><circle cx="440" cy="920" r="28" fill="#fa8bdb"/></svg>'
+          Path('assets/portrait.svg').write_text(portrait)
+          tail='''</style></head><body class="home"><main style="width:100%"><section class="instagram-grid"><article class="reel instagram-card instagram-card--photo"><div class="instagram-cover instagram-cover--photo"><img id="photo" src="portrait.svg" alt="Synthetic marked portrait"></div></article><article class="reel instagram-card"><div class="instagram-cover"><img id="control" src="portrait.svg" alt="Reel control"></div></article></section></main><script>
+          function dim(id){const i=document.getElementById(id),r=i.getBoundingClientRect(),parent=i.parentElement,p=parent.getBoundingClientRect(),s=getComputedStyle(parent),w=p.width-['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((n,k)=>n+parseFloat(s[k]||'0'),0);return {naturalWidth:i.naturalWidth,naturalHeight:i.naturalHeight,renderedWidth:r.width,renderedHeight:r.height,contentWidth:w,maxHeight:getComputedStyle(i).maxHeight,objectFit:getComputedStyle(i).objectFit,fullBox:i.naturalWidth>0&&Math.abs(r.width-w)<=1&&Math.abs(r.height-w*i.naturalHeight/i.naturalWidth)<=1};}
+          function report(){return JSON.stringify({viewport:[innerWidth,innerHeight],photo:dim('photo'),control:dim('control')});}
+          </script></body></html>'''
+          for label, extra in [('baseline',''),('candidate','\n@media (max-width: 650px) {.home .instagram-card--photo .instagram-cover--photo img {width:100%;height:auto;max-height:none}}')]:
+              Path('assets/'+label+'.html').write_text('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+extra+tail)
+          PY
+          cat > AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.circuitscope.photoqa">
+            <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
+            <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="Photo QA">
+              <activity android:name=".Fixture" android:exported="true"/>
+            </application>
+          </manifest>
+          XML
+          cat > Fixture.java <<'JAVA'
+          package org.circuitscope.photoqa;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.util.Log;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.FrameLayout;
+
+          public class Fixture extends Activity {
+            @Override public void onCreate(Bundle b) {
+              super.onCreate(b);
+              int width=getIntent().getIntExtra("width",320);
+              String variant=getIntent().getStringExtra("variant");
+              if (!"baseline".equals(variant) && !"candidate".equals(variant)) {finish();return;}
+              WebView view=new WebView(this);
+              FrameLayout frame=new FrameLayout(this);
+              setContentView(frame);
+              frame.addView(view,new FrameLayout.LayoutParams(Math.round(width*getResources().getDisplayMetrics().density),Math.round(700*getResources().getDisplayMetrics().density)));
+              view.getSettings().setJavaScriptEnabled(true);
+              view.getSettings().setUseWideViewPort(true);
+              view.getSettings().setLoadWithOverviewMode(false);
+              view.setWebViewClient(new WebViewClient(){
+                @Override public void onPageFinished(WebView v,String u) {
+                  if (!u.endsWith(variant+".html")) return;
+                  Handler h=new Handler(Looper.getMainLooper());
+                  h.postDelayed(()->measure(v,variant,width,0),700);
+                }
+              });
+              view.loadUrl("file:///android_asset/"+variant+".html");
+            }
+            private void measure(WebView v,String variant,int width,int attempt) {
+              v.evaluateJavascript("document.readyState==='complete' && document.getElementById('photo').naturalWidth>0 && document.getElementById('control').naturalWidth>0 ? report() : null",json->{
+                if ((json==null || "null".equals(json)) && attempt<9) {
+                  new Handler(Looper.getMainLooper()).postDelayed(()->measure(v,variant,width,attempt+1),500);
+                } else {
+                  Log.i("PhotoQA",variant+" "+width+" "+json);
+                }
+              });
+            }
+          }
+          JAVA
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac --release 8 -cp "$jar" -d classes Fixture.java
+          "$bt/d8" --lib "$jar" --min-api 23 --output dex $(find classes -name '*.class')
+          "$bt/aapt" package -f -M AndroidManifest.xml -A assets -I "$jar" -F unsigned.apk
+          ( cd dex; zip -q ../unsigned.apk classes.dex )
+          "$bt/zipalign" -f 4 unsigned.apk aligned.apk
+          keytool -genkeypair -noprompt -keystore ephemeral.jks -storepass fixturepass -keypass fixturepass -alias fixture -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=Disposable fixture'
+          "$bt/apksigner" sign --ks ephemeral.jks --ks-pass pass:fixturepass --key-pass pass:fixturepass --out fixture.apk aligned.apk
+          "$bt/apksigner" verify fixture.apk
+      - name: Boot disposable Android 15
+        timeout-minutes: 8
+        run: bash scripts/boot_ci_emulator.sh
+      - name: Verify natural photo dimensions in actual Android WebView
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/photo-qa"
+          cd "$work"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb shell wm size 1080x1920
+          adb shell wm density 160
+          adb shell dumpsys webviewupdate | grep -E 'Current WebView package|Current WebView'
+          adb install -r fixture.apk
+          : > measurements.txt
+          for width in 320 390 800; do
+            for variant in baseline candidate; do
+              adb logcat -c
+              adb shell am force-stop org.circuitscope.photoqa
+              adb shell am start -W -n org.circuitscope.photoqa/.Fixture --ei width "$width" --es variant "$variant"
+              for i in $(seq 1 12); do
+                line="$(adb logcat -d -s PhotoQA:I | grep -F "$variant $width " | tail -n 1 || true)"
+                if [ -n "$line" ]; then
+                  printf '%s\n' "$line" | sed -E 's/^.*PhotoQA[[:space:]]*:[[:space:]]*//' >> measurements.txt
+                  break
+                fi
+                sleep 1
+              done
+              adb exec-out screencap -p > "$variant-$width.png"
+            done
+          done
+          cat measurements.txt
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          results={}
+          for line in Path('measurements.txt').read_text().splitlines():
+              variant,width,encoded=line.split(' ',2)
+              results[variant,int(width)]=json.loads(json.loads(encoded))
+          assert len(results)==6, results
+          for width in (320,390,800):
+              b=results['baseline',width]; c=results['candidate',width]
+              for record in (b,c):
+                  assert abs(record['viewport'][0]-width)<=1 and abs(record['viewport'][1]-700)<=1,record
+                  assert record['photo']['naturalWidth']==480 and record['photo']['naturalHeight']==960,record
+              assert b['control']==c['control'],(b,c)
+              if width<650:
+                  assert not b['photo']['fullBox'],b
+                  assert c['photo']['fullBox'] and c['photo']['maxHeight']=='none',c
+              else:
+                  assert b['photo']==c['photo'],(b,c)
+          print('Android WebView regression passed: narrow photo full size; desktop and Reel unchanged.')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: android-photo-fixture-evidence
+          path: |
+            ${{ runner.temp }}/photo-qa/measurements.txt
+            ${{ runner.temp }}/photo-qa/*.png
+          retention-days: 7
