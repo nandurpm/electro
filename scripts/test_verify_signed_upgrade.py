@@ -71,6 +71,24 @@ class VerifySignedUpgradeTest(unittest.TestCase):
                                  baseline_500=True, baseline_501=True)
             android.assert_not_called()
 
+    def test_v502_accepts_exact_package_signer_and_next_version(self):
+        tools = [badging("5.0.2", 44), signer(), badging("5.0.3", 45), signer()]
+        with patch.object(preflight, "apk_sha256", return_value=preflight.BASELINE_502[2]), \
+                patch.object(preflight, "tool_output", side_effect=tools):
+            preflight.verify(self.base, self.next, self.root, "5.0.3", 45, baseline_502=True)
+
+    def test_v502_rejects_other_digest_stale_candidate_and_conflicting_baselines(self):
+        with patch.object(preflight, "apk_sha256", return_value=preflight.BASELINE_501[2]), \
+                patch.object(preflight, "tool_output") as android:
+            with self.assertRaisesRegex(preflight.VerificationError, "5.0.2 asset"):
+                preflight.verify(self.base, self.next, self.root, "5.0.3", 45, baseline_502=True)
+            with self.assertRaisesRegex(preflight.VerificationError, "higher than 44"):
+                preflight.verify(self.base, self.next, self.root, "5.0.3", 44, baseline_502=True)
+            with self.assertRaisesRegex(preflight.VerificationError, "Choose only one"):
+                preflight.verify(self.base, self.next, self.root, "5.0.3", 45,
+                                 baseline_501=True, baseline_502=True)
+            android.assert_not_called()
+
     def test_bad_baseline_checksum_stops_before_tools(self):
         with patch.object(preflight, "apk_sha256", return_value="0" * 64), \
                 patch.object(preflight, "tool_output") as android:
