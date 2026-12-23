@@ -155,6 +155,29 @@ class PrivateUpgradeTests(unittest.TestCase):
                               baseline_500=True, baseline_501=True)
         run.assert_not_called()
 
+    def test_public_502_baseline_validates_new_home_and_keeps_uid(self):
+        screen = MagicMock()
+        with patch.object(upgrade, "Screen", return_value=screen), \
+             patch.object(upgrade, "run", return_value=b"1"), \
+             patch.object(upgrade, "identity", return_value=[]), \
+             patch.object(upgrade, "offline"), \
+             patch.object(upgrade, "install", return_value="7") as install:
+            upgrade.check("emulator-5554", "public-502.apk", "candidate.apk", 45, baseline_502=True)
+        self.assertEqual(screen.appearance.call_args_list[-1].args[0], upgrade.ELECTRO_FIRST_HOME)
+        self.assertEqual([call.args for call in install.call_args_list],
+                         [("emulator-5554", "public-502.apk", 44),
+                          ("emulator-5554", "candidate.apk", 45, "7")])
+        screen.tap.assert_called_once_with("Dark")
+
+    def test_public_502_rejects_stale_candidate_and_conflicting_baselines(self):
+        with patch.object(upgrade, "run") as run:
+            with self.assertRaisesRegex(upgrade.CheckError, "5.0.2 baseline requires a newer"):
+                upgrade.check("emulator-5554", "base.apk", "candidate.apk", 44, baseline_502=True)
+            with self.assertRaisesRegex(upgrade.CheckError, "Choose only one"):
+                upgrade.check("emulator-5554", "base.apk", "candidate.apk", 45,
+                              baseline_501=True, baseline_502=True)
+        run.assert_not_called()
+
     def test_public_475_baseline_rejects_stale_candidate_or_conflicting_baseline(self):
         with patch.object(upgrade, "run") as run:
             with self.assertRaisesRegex(upgrade.CheckError, "4.7.5 baseline requires a newer"):

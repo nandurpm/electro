@@ -16,6 +16,7 @@ BASELINE_CODE = 39
 BASELINE_SHA256 = "2377c7d9c1a2b6b5404555d0396ca2f6f28b6cc5e34cbb41b954adcbff3034ea"
 BASELINE_500 = ("5.0.0", 42, "8a4e797d27ddb80899ee64ba03f3047de8fe25a9b5edb61f4ae82c191b8ebcb8")
 BASELINE_501 = ("5.0.1", 43, "32467867aeae42b51421694ced8fe337fe45bdadbe29e5a7c6cf79a2de51e18c")
+BASELINE_502 = ("5.0.2", 44, "9b3b97bd8686810cd7420e3db53f600e6bfb6729d001f46216e090f9efa2cecc")
 RELEASE_CERTIFICATE = "a91eebe326f10f654f74afa00a51a38066b79d662ff01406ecf870e1bba8b2b5"
 VERSION = re.compile(r"(?:0|[1-9][0-9]{0,6})(?:\.(?:0|[1-9][0-9]{0,6})){2}")
 FIELD = re.compile(r"([A-Za-z][A-Za-z0-9]*)='([^']*)'")
@@ -91,12 +92,14 @@ def tool_output(executable: Path, *args: str) -> str:
 def verify(
     baseline: Path, candidate: Path, sdk_build_tools: Path,
     expected_name: str, expected_code: int, *, baseline_500: bool = False,
-    baseline_501: bool = False,
+    baseline_501: bool = False, baseline_502: bool = False,
 ) -> None:
     """Reject anything other than the pinned baseline and expected signed upgrade."""
-    if baseline_500 and baseline_501:
+    if sum((baseline_500, baseline_501, baseline_502)) > 1:
         raise VerificationError("Choose only one public upgrade baseline")
-    if baseline_501:
+    if baseline_502:
+        base_name, base_code, base_sha = BASELINE_502
+    elif baseline_501:
         base_name, base_code, base_sha = BASELINE_501
     elif baseline_500:
         base_name, base_code, base_sha = BASELINE_500
@@ -136,11 +139,13 @@ def main() -> int:
     baseline_group = parser.add_mutually_exclusive_group()
     baseline_group.add_argument("--baseline-500", action="store_true")
     baseline_group.add_argument("--baseline-501", action="store_true")
+    baseline_group.add_argument("--baseline-502", action="store_true")
     options = parser.parse_args()
     try:
         verify(options.baseline, options.candidate, options.build_tools,
                options.expected_version_name, options.expected_version_code,
-               baseline_500=options.baseline_500, baseline_501=options.baseline_501)
+               baseline_500=options.baseline_500, baseline_501=options.baseline_501,
+               baseline_502=options.baseline_502)
     except (OSError, VerificationError) as exc:
         print(f"APK preflight failed: {exc if isinstance(exc, VerificationError) else 'file inaccessible'}", file=sys.stderr)
         return 1

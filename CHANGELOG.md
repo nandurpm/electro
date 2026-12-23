@@ -1,5 +1,12 @@
 # Changes
 
+## 5.0.3 — calculator input validation (code 45)
+
+- Reject pasted physical units in dimensionless power factor, ratio and count fields instead of silently treating them as scalars.
+- Preserve engineering-prefix inputs, mode-dependent quantities and existing saved values.
+- Update AndroidX Core KTX to 1.20.0.
+- Require checksum-pinned, same-signer install-over verification from public v5.0.2 before publishing.
+
 ## 5.0.2 — CircuitScope WebView image loading (code 44)
 
 - Explicitly enable network images in ELECTRO's embedded CircuitScope WebView.
