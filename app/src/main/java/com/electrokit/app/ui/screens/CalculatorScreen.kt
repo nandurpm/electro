@@ -63,7 +63,11 @@ fun CalculatorScreen(entry: Entry, vm: AppViewModel, prefs: PreferencesState, ba
         raw.mapValues { (k, v) ->
             val f = spec.fields.firstOrNull { it.key == k }
             if (f != null && !f.text && v.isNotBlank())
-                Engineering.input(v, raw["unit_$k"]?.toIntOrNull() ?: 0, f.unit)?.toString()
+                Engineering.input(
+                    v,
+                    raw["unit_$k"]?.toIntOrNull() ?: 0,
+                    f.unit.takeIf { it.isNotBlank() || f.dimensionless },
+                )?.toString()
                     ?: "Invalid or out-of-range input"
             else v
         }

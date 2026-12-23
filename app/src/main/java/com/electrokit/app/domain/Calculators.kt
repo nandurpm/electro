@@ -9,9 +9,9 @@ import kotlin.math.*
  * @param label Visible field/cell caption used for accessible presentation.
  * @param initial Initial tab/default text, according to the enclosing operation.
  * @param unit Physical output unit; blank denotes a dimensionless result.
- * @param text True identifies marking/list text and bypasses scalar-unit parsing. Construction
- *   holds metadata/helpers; physical validation is performed by the named operations, not by field
- *   assignment.
+ * @param text True identifies marking/list text and bypasses scalar-unit parsing.
+ * @param dimensionless True when a field is a ratio or count rather than an unspecified quantity.
+ *   Physical validation is performed by the named operations, not by field assignment.
  */
 data class Field(
     /** Stable data key rather than a translated label. */
@@ -24,6 +24,8 @@ data class Field(
     val unit: String = "",
     /** True marks free-form code/list input that must bypass scalar-unit conversion. */
     val text: Boolean = false,
+    /** True for ratios and counts, which cannot carry physical units. */
+    val dimensionless: Boolean = false,
 )
 
 /**
@@ -93,11 +95,18 @@ object Calculators {
      * @param v Initial example text, preserved verbatim for reset behaviour.
      * @param u Physical field unit; blank means unitless or free text.
      * @param text True bypasses numeric-unit conversion for markings or list text.
+     * @param dimensionless True for ratios and counts without physical units.
      * @return A Field definition; construction stores metadata and does not validate or throw input
      *   errors.
      */
-    private fun f(k: String, l: String, v: String = "", u: String = "", text: Boolean = false) =
-        Field(k, l, v, u, text)
+    private fun f(
+        k: String,
+        l: String,
+        v: String = "",
+        u: String = "",
+        text: Boolean = false,
+        dimensionless: Boolean = false,
+    ) = Field(k, l, v, u, text, dimensionless)
 
     /**
      * Provides a single shared field/mode/formula definition for each stable calculator ID.
@@ -181,7 +190,7 @@ object Calculators {
             8 ->
                 Calculator(
                     listOf(
-                        f("ratio", Messages.TARGET_R2_R1, "2.5"),
+                        f("ratio", Messages.TARGET_R2_R1, "2.5", dimensionless = true),
                         f("base", Messages.PREFERRED_R1, "10k", "Ω"),
                     ),
                     listOf("E12", "E24", "E96"),
@@ -243,8 +252,8 @@ object Calculators {
                         f("v", Messages.LABEL_SUPPLY, "12", "V"),
                         f("vf", Messages.LED_FORWARD_VOLTAGE, "2", "V"),
                         f("i", Messages.CURRENT_PER_STRING, "20m", "A"),
-                        f("n", Messages.LEDS_PER_SERIES_STRING, "3"),
-                        f("strings", Messages.PARALLEL_STRINGS_ONE_RESISTOR_EACH, "1"),
+                        f("n", Messages.LEDS_PER_SERIES_STRING, "3", dimensionless = true),
+                        f("strings", Messages.PARALLEL_STRINGS_ONE_RESISTOR_EACH, "1", dimensionless = true),
                     ),
                     formula = Messages.R_VS_N_VF_IF_ONE_RESISTOR_PER,
                 )
@@ -305,7 +314,7 @@ object Calculators {
             18 ->
                 Calculator(
                     listOf(
-                        f("n", Messages.LABEL_TURNS, "20"),
+                        f("n", Messages.LABEL_TURNS, "20", dimensionless = true),
                         f("d", Messages.MEAN_COIL_DIAMETER, "20", "mm"),
                         f("length", Messages.WINDING_LENGTH, "30", "mm"),
                         f("target", Messages.TARGET_INDUCTANCE, "10u", "H"),
@@ -319,7 +328,7 @@ object Calculators {
                     listOf(
                         f("length", Messages.ONE_WAY_LENGTH, "10", "m"),
                         f("area", Messages.CONDUCTOR_AREA, "2.5", "mm²"),
-                        f("awg", Messages.AWG_3_THROUGH_40, "14"),
+                        f("awg", Messages.AWG_3_THROUGH_40, "14", dimensionless = true),
                         f("i", Messages.LOAD_CURRENT, "10", "A"),
                         f("v", Messages.SUPPLY_VOLTAGE, "24", "V"),
                         f("temp", Messages.CONDUCTOR_TEMPERATURE, "20", "°C"),
@@ -349,7 +358,7 @@ object Calculators {
                     listOf(
                         f("v", Messages.RMS_VOLTAGE_LINE_LINE_FOR_3, "230", "V"),
                         f("i", Messages.RMS_CURRENT, "10", "A"),
-                        f("pf", Messages.POWER_FACTOR, "0.8"),
+                        f("pf", Messages.POWER_FACTOR, "0.8", dimensionless = true),
                         f("kw", Messages.ACTIVE_POWER, "2", "kW"),
                     ),
                     listOf(
@@ -379,9 +388,9 @@ object Calculators {
             23 ->
                 Calculator(
                     listOf(
-                        f("bits", Messages.RESOLUTION_BITS, "12"),
+                        f("bits", Messages.RESOLUTION_BITS, "12", dimensionless = true),
                         f("vref", Messages.REFERENCE_VOLTAGE, "3.3", "V"),
-                        f("counts", Messages.ADC_CODE, "2048"),
+                        f("counts", Messages.ADC_CODE, "2048", dimensionless = true),
                         f("v", Messages.INPUT_VOLTAGE, "1.65", "V"),
                     ),
                     listOf(Messages.COUNTS_VOLTAGE, Messages.VOLTAGE_COUNTS),
@@ -516,7 +525,12 @@ object Calculators {
              *   occurs here.
              */
             fun n(k: String): Double =
-                Engineering.parse(values[k].orEmpty())
+                Engineering.parsed(values[k].orEmpty())
+                    ?.takeIf { quantity ->
+                        calculator.fields.firstOrNull { it.key == k }?.dimensionless != true ||
+                            quantity.unit.isBlank()
+                    }
+                    ?.value
                     ?: throw IllegalArgumentException(
                         Messages.invalidField(
                             spec(id).fields.firstOrNull { it.key == k }?.label ?: k
