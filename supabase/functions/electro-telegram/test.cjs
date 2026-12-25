@@ -1,11 +1,11 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const {stripTypeScriptTypes}=require('node:module');
 let source=fs.readFileSync(path.join(__dirname,'index.ts'),'utf8').replace('export async function handler','async function handler').replace('import { timingSafeEqual } from "node:crypto";', '');
-const box={timingSafeEqual:require("node:crypto").timingSafeEqual,console,Date,Map,TextEncoder,Uint8Array,Response,Request,URL,Blob,FormData,AbortSignal,crypto:require('node:crypto').webcrypto,Deno:{serve(){},env:{get(name){return name==="TELEGRAM_BOT_TOKEN"?"123456:test-bot-token":name==="TELEGRAM_WEBHOOK_SECRET"?"independent_random_webhook_secret_123456789":""}}}};vm.createContext(box);vm.runInContext(stripTypeScriptTypes(source),box);const run=x=>vm.runInContext(x,box);
+const box={timingSafeEqual:require("node:crypto").timingSafeEqual,console,Date,Map,TextEncoder,Uint8Array,Response,Request,URL,Blob,FormData,AbortSignal,crypto:require('node:crypto').webcrypto,Deno:{serve(){},env:{get(name){return name==="TELEGRAM_BOT_TOKEN"?"123456:test-bot-token":name==="TELEGRAM_WEBHOOK_SECRET"?"independent_random_webhook_secret_123456789":name==="TELEGRAM_OWNER_ID"?"42424242":""}}}};vm.createContext(box);vm.runInContext(stripTypeScriptTypes(source),box);const run=x=>vm.runInContext(x,box);
 (async()=>{
- assert.equal(run('authorized({message:{chat:{type:"private",id:1015720586},from:{id:1015720586}}})'),true);
- assert.equal(run('authorized({message:{chat:{type:"group",id:1015720586},from:{id:1015720586}}})'),false);
- assert.equal(run('authorized({message:{chat:{type:"private",id:1015720586},from:{id:123}}})'),false);
+ assert.equal(run('authorized({message:{chat:{type:"private",id:42424242},from:{id:42424242}}})'),true);
+ assert.equal(run('authorized({message:{chat:{type:"group",id:42424242},from:{id:42424242}}})'),false);
+ assert.equal(run('authorized({message:{chat:{type:"private",id:42424242},from:{id:123}}})'),false);
  assert.match(run('quick("/ohm 230 46")'),/5.0000 A/);
  assert.match(run('quick("/threephase 415 10 1.2")'),/Check values/);
  assert.equal((await run('handler(new Request("https://example.com",{method:"POST",body:"{}"}))')).status,403);

@@ -24,7 +24,7 @@ Exact manufacturer ratings, terminal drawings and part-specific test procedures 
 
 ## Installation
 
-The public release may still show the previous ELECTRO brand. For production, download the signed APK from the [latest official release](https://github.com/nandurpm/electro/releases/latest). For development, build `app/build/outputs/apk/debug/app-debug.apk` or extract the debug artifact from GitHub Actions. Android may ask you to allow installation from your browser or Files app.
+For production, download the signed APK from the [latest official release](https://github.com/nandurpm/electro/releases/latest). For development, build `app/build/outputs/apk/debug/app-debug.apk` or extract the debug artifact from GitHub Actions. Android may ask you to allow installation from your browser or Files app.
 
 A debug certificate generally cannot update a release-signed installation. Preserve the same application ID, original release key and increasing versionCode for data-preserving updates. Do not uninstall a valued installation merely to bypass a certificate mismatch.
 
@@ -56,7 +56,7 @@ cd electro
 ls -lh app/build/outputs/apk/debug/app-debug.apk
 ```
 
-In this cloud workspace first run `source /workspace/toolchains/activate-electro.sh`. The saved environment Install script prepares JDK/SDK and writable caches; ensure it installs the required SDK packages listed above before building. Gradle **9.9.2**, AGP **9.5.2**, Kotlin **2.4.21**, JDK **17**, compile SDK **37.1** and Build Tools **36.0.0** are the pinned toolchain. Kotlin needs no separate installation. First-time dependency downloads require network access; runtime Internet access is limited to optional GitHub release metadata checks. The wrapper distribution SHA-256 is pinned; TLS remains enabled.
+In this cloud workspace first run `source /workspace/toolchains/activate-electro.sh`. The saved environment Install script prepares JDK/SDK and writable caches; ensure it installs the required SDK packages listed above before building. Gradle **9.9.4**, AGP **9.5.3**, Kotlin **2.5.0**, JDK **17**, compile SDK **37.1** and Build Tools **36.0.0** are the pinned toolchain. Kotlin needs no separate installation. First-time dependency downloads require network access; runtime Internet access is used for optional GitHub release metadata checks and the embedded CircuitScope website in the CircuitScope tab. The wrapper distribution SHA-256 is pinned; TLS remains enabled.
 
 ## Developer checks
 

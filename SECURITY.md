@@ -18,11 +18,11 @@ Stable dispatches require an explicit existing `vX.Y.Z` tag. The checkout, app v
 
 ## Independent Telegram webhook secret: coordinated migration
 
-The new function requires two distinct Supabase secrets: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET`. The webhook secret must be an independent cryptographically random value, at least 32 characters from `A-Z a-z 0-9 _ -`. Do not derive it from the bot token. Store the same webhook secret in the GitHub Environment/repository secret used by the webhook setup workflow; the token remains separate.
+The new function requires three distinct Supabase secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` and `TELEGRAM_OWNER_ID` (the owner's Telegram user/chat ID; it is read from the environment, never hardcoded, and the function fails closed with 503 if it is unset). The webhook secret must be an independent cryptographically random value, at least 32 characters from `A-Z a-z 0-9 _ -`. Do not derive it from the bot token. Store the same webhook secret in the GitHub Environment/repository secret used by the webhook setup workflow; the token remains separate.
 
 Do not deploy the new function without its secrets or activate a new header against the old function. During a planned maintenance window:
 
-1. Configure both Supabase secrets using an authorized local secret manager/CLI. Configure GitHub's `TELEGRAM_WEBHOOK_SECRET` for setup without logging it.
+1. Configure all three Supabase secrets using an authorized local secret manager/CLI. Configure GitHub's `TELEGRAM_WEBHOOK_SECRET` for setup without logging it.
 2. Deploy the updated Supabase function. It fails closed with a generic 503 when secrets are missing and never reconstructs a token from request headers.
 3. Run the existing webhook-activation workflow. It checks `/verify` with the new independent secret before changing Telegram registration; pending updates are preserved. Its existing live `/menu` check sends a message to the configured owner, so run this intentionally as part of activation.
 4. Confirm owner-only authorization and delivery. Telegram may retry during the transition. Do not delete pending updates to hide a migration failure.
