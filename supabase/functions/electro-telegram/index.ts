@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 // Independent secrets are configured in Supabase; request headers never carry the bot token.
-const OWNER = '1015720586';
+const OWNER=Deno.env.get('TELEGRAM_OWNER_ID')||'';
 const REPO='nandurpm/electro';
 const API='https://api.github.com/repos/'+REPO;
 const json=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
@@ -55,7 +55,7 @@ export async function handler(request:Request){
  const credential=request.headers.get('x-telegram-bot-api-secret-token')||'';
  const secret=Deno.env.get('TELEGRAM_WEBHOOK_SECRET')||'';
  const token=Deno.env.get('TELEGRAM_BOT_TOKEN')||'';
- if(!secret||!token)return json({error:'not_configured'},503);
+ if(!secret||!token||!OWNER)return json({error:'not_configured'},503);
  if(!timingSafeEqual(await digest(credential),await digest(secret)))return json({error:'forbidden'},403);
  try{
   if(new URL(request.url).pathname.endsWith('/verify')){const me=await tg(token,'getMe',{});return json({ok:true,bot_id:me.id,mode:'webhook'});}

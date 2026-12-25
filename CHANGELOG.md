@@ -14,6 +14,8 @@
 - Verify the signed v5.0.2 APK upgrades over the published v5.0.1 APK, retaining the app UID and saved appearance setting.
 - Physical-device image loading still requires confirmation on an Android device.
 
+> Note: releases v4.7.1–v5.0.1 have no entries in this file; see the [GitHub releases](https://github.com/nandurpm/electro/releases) for those versions.
+
 ## 4.5.4 — theme, update and persistence reliability (code 33)
 
 - Preserve ordered settings retries while showing input-limit warnings independently.
