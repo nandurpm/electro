@@ -50,13 +50,21 @@ class CircuitScopeReferenceUiTests {
         }
 
     @Test
-    fun embeddedWebViewExplicitlyAllowsNetworkImages() {
+    fun embeddedWebViewAllowsNetworkImagesAndEmbedPlayback() {
         ui.runOnUiThread {
             val webView = WebView(ui.activity)
             try {
+                webView.settings.userAgentString =
+                    "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWebKit/537.36"
                 configureCircuitScopeImageLoading(webView)
                 assertTrue(webView.settings.loadsImagesAutomatically)
                 assertFalse(webView.settings.blockNetworkImage)
+                assertFalse(webView.settings.mediaPlaybackRequiresUserGesture)
+                // Instagram's embed refuses the default WebView user agent.
+                assertEquals(
+                    "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A) AppleWebKit/537.36",
+                    webView.settings.userAgentString,
+                )
             } finally {
                 webView.destroy()
             }

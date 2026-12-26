@@ -1,7 +1,6 @@
-# ELECTRO 5.0.3
+# ELECTRO 5.0.4
 
-- Reject mismatched physical units in power factor, ratio, AWG, count, turn and ADC inputs.
-- Preserve valid engineering prefix and mode-dependent calculator inputs.
-- Update AndroidX Core KTX to 1.20.0.
-- Release requires the pinned public v5.0.2 baseline, the existing production signer, and an actual offline Android upgrade retaining UID, appearance preference, Electro Home and CircuitScope tab.
-- No installer privilege, new account SDK, or app identity change.
+- Fix CircuitScope Instagram photos and videos inside the app: strip the WebView marker from the embedded user agent and accept third-party cookies so Instagram/YouTube embeds can load and play.
+- Allow tapped media to start without a second gesture and support fullscreen HTML5 video with back-button exit.
+- Main-frame navigation remains first-party only; no JavaScript bridge, file access, installer privilege, new account SDK, or app identity change.
+- Physical-device confirmation of Instagram playback is still required.
