@@ -1,5 +1,12 @@
 # Changes
 
+## 5.0.4 — CircuitScope Instagram media in app (code 46)
+
+- Strip the WebView marker from the embedded CircuitScope user agent and accept third-party cookies so Instagram/YouTube embeds can load and play in the app.
+- Allow tapped media to start without a second gesture and support fullscreen HTML5 video with back-button exit.
+- Main-frame navigation remains first-party only; no JavaScript bridge or file access was added.
+- Physical-device confirmation of Instagram playback is still required.
+
 ## 5.0.3 — calculator input validation (code 45)
 
 - Reject pasted physical units in dimensionless power factor, ratio and count fields instead of silently treating them as scalars.

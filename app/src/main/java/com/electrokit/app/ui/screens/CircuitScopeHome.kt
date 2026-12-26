@@ -3,6 +3,8 @@ package com.electrokit.app.ui.screens
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.util.Log
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
@@ -58,10 +60,21 @@ internal enum class CircuitSection(val path: String, val title: Int, val summary
     val url: String get() = "https://circuitscope.pages.dev$path"
 }
 
-/** Keep remote media available in the trusted first-party CircuitScope WebView. */
+/**
+ * Keep remote media available in the trusted first-party CircuitScope WebView.
+ *
+ * Instagram's embed player refuses to load for the default WebView user agent
+ * (it contains "; wv"), and a tapped video must be allowed to start without a
+ * second gesture inside the embed, so both are adjusted here. This adds no
+ * JavaScript bridge or file access; main-frame navigation stays first-party
+ * only in the navigation client.
+ */
 internal fun configureCircuitScopeImageLoading(webView: WebView) {
     webView.settings.loadsImagesAutomatically = true
     webView.settings.blockNetworkImage = false
+    webView.settings.mediaPlaybackRequiresUserGesture = false
+    webView.settings.userAgentString =
+        webView.settings.userAgentString?.replace("; wv", "")
 }
 
 private const val CIRCUITSCOPE_WEBVIEW_TAG = "CircuitScopeWebView"
@@ -240,8 +253,19 @@ internal fun CircuitScopeEmbeddedPage(
     var unavailable by remember(section) { mutableStateOf(false) }
     var attempt by remember(section) { mutableIntStateOf(0) }
     var pendingReference by remember(section, attempt) { mutableStateOf<String?>(null) }
+    var customView by remember(section) { mutableStateOf<View?>(null) }
+    var customViewCallback by remember(section) {
+        mutableStateOf<WebChromeClient.CustomViewCallback?>(null)
+    }
     val context = LocalContext.current
+    fun hideCustomView() {
+        val callback = customViewCallback
+        customView = null
+        customViewCallback = null
+        callback?.onCustomViewHidden()
+    }
     fun goBack() {
+        if (customView != null) { hideCustomView(); return }
         if (pendingReference != null) { pendingReference = null; return }
         val browser = view
         if (!unavailable && browser?.canGoBack() == true) browser.goBack() else close()
@@ -261,7 +285,8 @@ internal fun CircuitScopeEmbeddedPage(
             onCancel = { if (pendingReference == reference) pendingReference = null },
         )
     }
-    Column(modifier) {
+    Box(modifier) {
+    Column(Modifier.fillMaxSize()) {
         if (busy && !unavailable) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (unavailable) {
             Column(
@@ -298,7 +323,10 @@ internal fun CircuitScopeEmbeddedPage(
                         settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                         settings.setSupportMultipleWindows(false)
                         settings.setGeolocationEnabled(false)
-                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+                        // The Instagram/YouTube embeds on the trusted first-party
+                        // page need third-party cookies to load and play;
+                        // main-frame navigation itself remains first-party only.
+                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         webViewClient = object : CircuitScopeNavigationClient({ sourceView, reference ->
                             if (view === sourceView && !unavailable && pendingReference == null) {
                                 pendingReference = reference
@@ -339,6 +367,21 @@ internal fun CircuitScopeEmbeddedPage(
                             }
                         }
                         webChromeClient = object : WebChromeClient() {
+                            override fun onShowCustomView(
+                                view: View?,
+                                callback: CustomViewCallback?,
+                            ) {
+                                if (view == null) {
+                                    callback?.onCustomViewHidden()
+                                    return
+                                }
+                                if (customView != null) hideCustomView()
+                                customView = view
+                                customViewCallback = callback
+                            }
+                            override fun onHideCustomView() {
+                                hideCustomView()
+                            }
                             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                                 if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
                                     Log.e(
@@ -362,9 +405,26 @@ internal fun CircuitScopeEmbeddedPage(
                     webView.stopLoading()
                     webView.webViewClient = WebViewClient()
                     webView.webChromeClient = null
+                    hideCustomView()
                     webView.destroy()
                 },
             )
         }
+    }
+    // Fullscreen HTML5 video (Instagram/YouTube embed) covers the page until
+    // the page or the back button exits it through hideCustomView().
+    customView?.let { fullscreen ->
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            key(fullscreen) {
+                AndroidView(
+                    factory = {
+                        (fullscreen.parent as? ViewGroup)?.removeView(fullscreen)
+                        fullscreen
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
     }
 }
